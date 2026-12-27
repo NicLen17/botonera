@@ -103,7 +103,7 @@ Con `argumentos` se le pasan opciones al programa.
 
 | | Procesador | Memoria |
 |---|---|---|
-| PC (12 hilos, tablet conectada por wifi) | 0,06 % de un solo hilo | 59 MB |
+| PC (12 hilos, tablet conectada por wifi) | Menos de 0,3 % de un solo hilo | 50 a 60 MB |
 | Tablet (Android 6) | 1 % | 90 MB |
 
 La PC solo toma mediciones mientras hay una tablet mirando. La interfaz no tiene animaciones continuas ni desenfoques en vivo: el vidrio es una segunda imagen ya desenfocada.
