@@ -1,0 +1,7 @@
+app/
+herramientas/
+android/salida/
+android/firma/
+pc/ui/personajes/*
+!pc/ui/personajes/gato.webp
+__pycache__/

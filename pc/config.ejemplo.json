@@ -1,0 +1,11 @@
+{
+  "puerto": 8770,
+  "botones": [
+    { "nombre": "Archivos", "abrir": "%WINDIR%\\explorer.exe" },
+    { "nombre": "Edge", "abrir": "%PROGRAMFILES(X86)%\\Microsoft\\Edge\\Application\\msedge.exe" },
+    { "nombre": "Calculadora", "abrir": "shell:AppsFolder\\Microsoft.WindowsCalculator_8wekyb3d8bbwe!App" },
+    { "nombre": "Recortes", "abrir": "shell:AppsFolder\\Microsoft.ScreenSketch_8wekyb3d8bbwe!App" },
+    { "nombre": "Paint", "abrir": "shell:AppsFolder\\Microsoft.Paint_8wekyb3d8bbwe!App" },
+    { "nombre": "Bloc de notas", "abrir": "%WINDIR%\\notepad.exe" }
+  ]
+}

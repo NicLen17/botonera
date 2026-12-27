@@ -1,0 +1,142 @@
+/* Pensado para 1024x600 en un WebView viejo: sin backdrop-filter, sin sombras ni animaciones continuas.
+   El vidrio es una segunda imagen ya desenfocada, alineada con el fondo por panel.js. */
+:root { /* tinta de noche de Fuyu Glass: hielo y ciruelo */
+  --tinta: #e8eef7;
+  --tinta-2: #9aa7ba;
+  --hielo: #9fc3ee;
+  --ciruelo: #e58b93;
+  --aviso: #f1b83e;
+  --filo: rgba(159, 195, 238, .17);
+  --hueco: rgba(255, 255, 255, .15);
+  --margen: 28px;
+  --aire: 14px;
+  --curva: cubic-bezier(.22, 1, .36, 1);
+}
+* { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; overflow: hidden; background: #010204; }
+body {
+  color: var(--tinta);
+  font-family: Roboto, "Segoe UI", sans-serif;
+  -webkit-user-select: none; user-select: none;
+  touch-action: none;
+  background: #010204 url(/fondo.jpg) 0 0 / 100% 100% no-repeat;
+}
+button { font: inherit; color: inherit; border: 0; padding: 0; background: none; }
+:focus { outline: none; }
+:focus-visible { outline: 2px solid var(--tinta); outline-offset: 2px; }
+
+main {
+  height: 100%;
+  padding: var(--margen);
+  display: grid;
+  grid-template: "reloj botones" 1fr "medidas botones" auto "sonido sonido" 84px / 1fr 432px;
+  gap: var(--aire) var(--margen);
+}
+
+.vidrio, .boton {
+  background: #0b0f18 url(/fondo-vidrio.jpg) no-repeat;
+  border: 1px solid var(--filo);
+  border-radius: 22px;
+}
+
+.reloj { grid-area: reloj; align-self: end; position: relative; z-index: 1; width: 308px; }
+#hora {
+  display: block;
+  margin-left: -6px;
+  font-family: "sans-serif-thin", Roboto, "Segoe UI Light", "Segoe UI", sans-serif;
+  font-weight: 100;
+  font-size: 134px;
+  line-height: 124px;
+  letter-spacing: -5px;
+  white-space: nowrap;
+}
+#fecha { margin-top: 4px; font-size: 20px; font-weight: 300; white-space: nowrap; }
+.atajos { display: flex; gap: 10px; margin: 18px 0 6px; }
+.atajos button { flex: 1; height: 48px; border-radius: 24px; display: flex; align-items: center; justify-content: center; gap: 9px; font-size: 16px; }
+.atajos svg { width: 21px; height: 21px; }
+svg { fill: none; stroke: var(--hielo); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+
+/* El personaje queda parado detrás del panel de medidas. */
+#personaje { grid-area: reloj; justify-self: end; align-self: end; width: 246px; height: 306px; margin: 0 -18px -26px 0; }
+#personaje img { display: block; width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%; }
+#personaje img:not([src]) { visibility: hidden; }
+
+.medidas { grid-area: medidas; position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 16px 20px 18px; gap: 20px; }
+.medida { min-width: 0; }
+.medida h2 { font-size: 14px; font-weight: 400; color: var(--tinta-2); white-space: nowrap; }
+.medida p { margin-top: 2px; white-space: nowrap; }
+.medida b { font-size: 38px; font-weight: 300; line-height: 44px; }
+.medida i { margin-left: 2px; font-size: 18px; font-style: normal; font-weight: 300; color: var(--tinta-2); }
+.temp { display: block; height: 20px; font-size: 15px; line-height: 20px; color: var(--tinta-2); white-space: nowrap; }
+.rama { display: block; width: 102px; height: 20px; margin-top: 4px; stroke: none; overflow: visible; }
+.tronco { fill: var(--hueco); }
+.hielo { stop-color: var(--hielo); }
+.ciruelo { stop-color: var(--ciruelo); }
+.flor { fill: var(--ciruelo); }
+.centro { fill: #fff4d6; }
+.brote path { stroke: #c2ccdb; stroke-width: 1; opacity: .5; }
+.brote circle { fill: #c2ccdb; opacity: .4; }
+.abierto circle { fill: var(--ciruelo); opacity: 1; }
+.carril { background: var(--hueco); overflow: hidden; }
+.carril div { height: 100%; background: linear-gradient(90deg, var(--hielo), var(--ciruelo)); transform: scaleX(0); transform-origin: 0 50%; }
+.alerta b, .alerta i, .alerta .temp { color: var(--aviso); }
+.alerta .flor, .alerta .abierto circle { fill: var(--aviso); }
+.alerta .ciruelo, .alerta .hielo { stop-color: var(--aviso); }
+
+#botones { grid-area: botones; display: grid; gap: var(--aire); grid-template-columns: repeat(3, 1fr); grid-auto-rows: 1fr; min-height: 0; }
+#botones.dos { grid-template-columns: repeat(2, 1fr); }
+#botones.cuatro { grid-template-columns: repeat(4, 1fr); }
+.boton { min-width: 0; min-height: 0; padding: 6px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 9px; }
+.boton img { width: 48px; height: 48px; }
+.boton span { max-width: 100%; font-size: 14px; line-height: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.boton.abriendo { background-color: #2a3550; border-color: var(--hielo); background-image: none; }
+.boton.fallo span { color: var(--aviso); }
+.vacio { grid-column: 1 / -1; align-self: center; text-align: center; font-size: 17px; line-height: 26px; }
+
+.sonido { grid-area: sonido; display: flex; align-items: center; padding: 0 24px 0 12px; }
+.sonido button { flex: none; width: 60px; height: 60px; border-radius: 50%; display: grid; place-items: center; }
+.sonido svg { width: 30px; height: 30px; }
+#pausa svg { width: 38px; height: 38px; }
+.pause, .suena .play { display: none; }
+.suena .pause { display: inline; }
+.cruz, [aria-pressed=true] .ondas { display: none; }
+[aria-pressed=true] .cruz { display: inline; }
+.tema { flex: 1; min-width: 0; padding: 0 20px 0 12px; }
+.tema strong, .tema span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tema strong { font-size: 18px; font-weight: 400; line-height: 24px; }
+.tema span { font-size: 15px; line-height: 20px; color: var(--tinta-2); }
+#volumen { position: relative; flex: none; width: 304px; height: 60px; margin: 0 6px; border-radius: 12px; }
+.carril { position: absolute; left: 14px; right: 14px; top: 27px; height: 6px; border-radius: 3px; }
+.perilla { position: absolute; left: 0; top: 16px; width: 28px; height: 28px; border-radius: 50%; background: var(--tinta); }
+#nivel { width: 36px; text-align: right; font-size: 18px; font-weight: 300; }
+.sin-voz #volumen, .sin-voz #nivel { opacity: .5; }
+
+#menu { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 2; display: grid; place-items: center; background: rgba(1, 2, 4, .86); }
+#menu[hidden] { display: none; }
+.hoja { width: 500px; max-width: calc(100% - 36px); text-align: center; }
+.hoja h2 { font-size: 28px; font-weight: 300; line-height: 36px; }
+.opciones { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--aire); margin: 28px 0 18px; }
+.opciones button { height: 132px; border: 1px solid var(--filo); border-radius: 22px; background: #0d121d; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; font-size: 17px; }
+.opciones svg { width: 38px; height: 38px; stroke-width: 1.3; }
+.opciones button:active, #cancelar:active { background: #1d2639; }
+.contando .opciones { visibility: hidden; }
+#cancelar { width: 100%; height: 56px; border-radius: 28px; border: 1px solid var(--filo); background: #0d121d; font-size: 18px; }
+.contando #cancelar { border-color: var(--ciruelo); }
+
+/* La respuesta al dedo es inmediata; solo la vuelta es gradual. */
+button { transition: transform .16s var(--curva); }
+button:active { transform: scale(.96); transition: none; }
+.sonido button:active { background: var(--hueco); }
+.boton:active, .atajos button:active { background-color: #1d2639; background-image: none; border-color: var(--hielo); }
+#personaje:active { transform: none; opacity: .75; }
+@media (prefers-reduced-motion: reduce) { button { transition: none; } }
+
+@media (orientation: portrait), (max-width: 860px) {
+  html, body { overflow: auto; }
+  body { touch-action: pan-y; }
+  main { height: auto; min-height: 100%; grid-template: "reloj" auto "medidas" auto "botones" minmax(360px, 1fr) "sonido" auto / minmax(0, 1fr); --margen: 18px; }
+  .medidas { grid-auto-flow: row; grid-template-columns: repeat(2, 1fr); }
+  .sonido { flex-wrap: wrap; padding: 10px 14px; }
+  .tema { flex-basis: 45%; }
+  #volumen { flex: 1; width: auto; }
+}

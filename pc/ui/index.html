@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Botonera</title>
+<link rel="stylesheet" href="/panel.css">
+</head>
+<body>
+<main>
+  <section class="reloj" aria-label="Hora">
+    <time id="hora">--:--</time>
+    <p id="fecha">&nbsp;</p>
+    <div class="atajos">
+      <button class="vidrio" id="ajustes"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.2 2.2M16.2 16.2l2.2 2.2M5.6 18.4l2.2-2.2M16.2 7.8l2.2-2.2"/></svg>Ajustes</button>
+      <button class="vidrio" id="energia"><svg viewBox="0 0 24 24"><path d="M12 3.5v8M7 6.7a7.5 7.5 0 1 0 10 0"/></svg>Energía</button>
+    </div>
+  </section>
+
+  <button id="personaje" aria-label="Cambiar personaje"><img alt=""></button>
+
+  <section class="vidrio medidas" aria-label="Estado de la PC">
+    <div class="medida" id="cpu"><h2>Procesador</h2><p><b>–</b><i>%</i></p><span class="temp"></span><svg class="rama" viewBox="0 0 102 20"></svg></div>
+    <div class="medida" id="gpu"><h2>Gráfica</h2><p><b>–</b><i>%</i></p><span class="temp"></span><svg class="rama" viewBox="0 0 102 20"></svg></div>
+    <div class="medida" id="ram"><h2>Memoria</h2><p><b>–</b><i>%</i></p><span class="temp"></span><svg class="rama" viewBox="0 0 102 20"></svg></div>
+    <div class="medida" id="bat"><h2>Tablet</h2><p><b>–</b><i>%</i></p><span class="temp"></span><svg class="rama" viewBox="0 0 102 20"></svg></div>
+  </section>
+
+  <nav id="botones" aria-label="Programas"></nav>
+
+  <section class="vidrio sonido" aria-label="Multimedia y volumen">
+    <button data-medio="anterior" aria-label="Anterior"><svg viewBox="0 0 24 24"><path d="M18.5 5.5v13L8.5 12zM5.5 5.5v13"/></svg></button>
+    <button data-medio="pausa" id="pausa" aria-label="Reproducir o pausar"><svg viewBox="0 0 24 24"><path class="play" d="M7.5 5v14L19 12z"/><path class="pause" d="M8.5 5.5v13M15.5 5.5v13"/></svg></button>
+    <button data-medio="siguiente" aria-label="Siguiente"><svg viewBox="0 0 24 24"><path d="M5.5 5.5v13l10-6.5zM18.5 5.5v13"/></svg></button>
+    <div class="tema"><strong id="titulo">Nada sonando</strong><span id="autor"></span></div>
+    <button id="mudo" aria-label="Silenciar" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 19V5L7.5 9.5z"/><path class="ondas" d="M15 8.5a5 5 0 0 1 0 7M17.5 6a8.5 8.5 0 0 1 0 12"/><path class="cruz" d="M15.5 9.5l5 5m0-5l-5 5"/></svg></button>
+    <div id="volumen" role="slider" tabindex="0" aria-label="Volumen" aria-valuemin="0" aria-valuemax="100"><div class="carril"><div></div></div><div class="perilla"></div></div>
+    <output id="nivel">–</output>
+  </section>
+</main>
+
+<div id="menu" role="dialog" aria-modal="true" aria-labelledby="pregunta" hidden>
+  <div class="hoja">
+    <h2 id="pregunta">¿Qué hacemos con la PC?</h2>
+    <div class="opciones">
+      <button data-sistema="suspender"><svg viewBox="0 0 24 24"><path d="M19.5 14.5A8 8 0 1 1 9.5 4.5a6.5 6.5 0 0 0 10 10z"/></svg>Suspender</button>
+      <button data-sistema="reiniciar"><svg viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.3-5.4M19.5 3.5v4h-4"/></svg>Reiniciar</button>
+      <button data-sistema="apagar"><svg viewBox="0 0 24 24"><path d="M12 3.5v8M7 6.7a7.5 7.5 0 1 0 10 0"/></svg>Apagar</button>
+    </div>
+    <button id="cancelar">Cancelar</button>
+  </div>
+</div>
+<script src="/panel.js"></script>
+</body>
+</html>

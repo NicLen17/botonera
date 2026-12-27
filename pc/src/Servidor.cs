@@ -1,0 +1,314 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Net;
+using System.Net.Security;
+using System.Net.Sockets;
+using System.Security.Authentication;
+using System.Text;
+using System.Threading;
+using System.Web.Script.Serialization;
+
+namespace Botonera
+{
+    /// Servidor HTTP mínimo sobre TLS. Sirve la interfaz, el flujo de datos y las acciones predefinidas.
+    class Servidor
+    {
+        const int MaxConexiones = 24;
+        static readonly Dictionary<string, string> Archivos = new Dictionary<string, string>
+        {
+            { "/", "index.html" }, { "/panel.css", "panel.css" }, { "/panel.js", "panel.js" },
+            { "/fondo.jpg", "fondo.jpg" }, { "/fondo-vidrio.jpg", "fondo-vidrio.jpg" }
+        };
+
+        readonly Configuracion config;
+        readonly Estado estado;
+        readonly Secretos secretos; // null solo en la vista previa
+        readonly Dictionary<string, byte[]> iconos = new Dictionary<string, byte[]>();
+        int conexiones, porUsb, porWifi;
+
+        public Servidor(Configuracion config, Estado estado, Secretos secretos)
+        {
+            this.config = config; this.estado = estado; this.secretos = secretos;
+        }
+
+        public void Iniciar(int puerto)
+        {
+            TcpListener oyente = new TcpListener(secretos == null ? IPAddress.Loopback : IPAddress.Any, puerto);
+            oyente.ExclusiveAddressUse = true;
+            oyente.Start();
+            Hilo("aceptar", delegate
+            {
+                while (true)
+                {
+                    TcpClient c;
+                    try { c = oyente.AcceptTcpClient(); }
+                    catch (SocketException) { Thread.Sleep(200); continue; }
+                    if (!EsLocal(((IPEndPoint)c.Client.RemoteEndPoint).Address) || Interlocked.Increment(ref conexiones) > MaxConexiones)
+                    {
+                        if (EsLocal(((IPEndPoint)c.Client.RemoteEndPoint).Address)) Interlocked.Decrement(ref conexiones);
+                        c.Close();
+                        continue;
+                    }
+                    Hilo("cliente", delegate { try { Atender(c); } finally { c.Close(); Interlocked.Decrement(ref conexiones); } });
+                }
+            });
+            if (secretos != null) Hilo("descubrir", delegate { ResponderBusquedas(puerto); });
+        }
+
+        static void Hilo(string nombre, ThreadStart f)
+        {
+            new Thread(f) { IsBackground = true, Name = nombre }.Start();
+        }
+
+        /// Solo esta PC (USB) y redes privadas; nunca direcciones de internet.
+        static bool EsLocal(IPAddress ip)
+        {
+            byte[] b = ip.GetAddressBytes();
+            return IPAddress.IsLoopback(ip) || b.Length == 4 && (b[0] == 10 || b[0] == 192 && b[1] == 168 || b[0] == 172 && b[1] >= 16 && b[1] < 32);
+        }
+
+        public string DescribirConexion()
+        {
+            if (Thread.VolatileRead(ref porUsb) > 0) return "Tablet conectada por USB";
+            if (Thread.VolatileRead(ref porWifi) > 0) return "Tablet conectada por wifi";
+            return "Esperando a la tablet";
+        }
+
+        /// La tablet pregunta por la red dónde está la PC; solo se contesta a quien tiene la clave.
+        void ResponderBusquedas(int puerto)
+        {
+            while (true)
+            {
+                try
+                {
+                    using (UdpClient udp = new UdpClient(new IPEndPoint(IPAddress.Any, puerto)))
+                    {
+                        // Evita que un ICMP "puerto cerrado" corte el socket en Windows.
+                        udp.Client.IOControl(-1744830452, new byte[4], null);
+                        while (true)
+                        {
+                            IPEndPoint de = new IPEndPoint(IPAddress.Any, 0);
+                            byte[] m = udp.Receive(ref de);
+                            if (m.Length != 52 || Encoding.ASCII.GetString(m, 0, 4) != "BTN?" || !EsLocal(de.Address)) continue;
+                            byte[] azar = new byte[16], firma = new byte[32];
+                            Buffer.BlockCopy(m, 4, azar, 0, 16);
+                            Buffer.BlockCopy(m, 20, firma, 0, 32);
+                            if (!Secretos.Iguales(firma, secretos.Firmar("busco", azar))) continue;
+                            byte[] r = secretos.Firmar("aqui", azar);
+                            udp.Send(r, r.Length, de);
+                        }
+                    }
+                }
+                catch (SocketException e) { Programa.Anotar("Búsqueda por wifi: " + e.Message); Thread.Sleep(10000); }
+            }
+        }
+
+        void Atender(TcpClient c)
+        {
+            try
+            {
+                c.NoDelay = true;
+                c.ReceiveTimeout = 8000;
+                c.SendTimeout = 8000;
+                Stream s = c.GetStream();
+                if (secretos != null)
+                {
+                    SslStream tls = new SslStream(s, false);
+                    tls.AuthenticateAsServer(secretos.Certificado, false, SslProtocols.Tls12, false);
+                    s = tls;
+                }
+                using (s)
+                {
+                    c.ReceiveTimeout = 30000;
+                    bool usb = IPAddress.IsLoopback(((IPEndPoint)c.Client.RemoteEndPoint).Address);
+                    while (AtenderPedido(s, usb)) { }
+                }
+            }
+            catch (IOException) { }
+            catch (AuthenticationException) { }
+            catch (SocketException) { }
+            catch (ObjectDisposedException) { }
+            catch (Exception e) { Programa.Anotar("Pedido: " + e); }
+        }
+
+        static string LeerCabecera(Stream s)
+        {
+            StringBuilder t = new StringBuilder();
+            while (t.Length < 8192)
+            {
+                int b = s.ReadByte();
+                if (b < 0) return null;
+                t.Append((char)b);
+                if (b == '\n' && t.Length >= 4 && t[t.Length - 2] == '\r' && t[t.Length - 3] == '\n' && t[t.Length - 4] == '\r') return t.ToString();
+            }
+            return null;
+        }
+
+        bool AtenderPedido(Stream s, bool usb)
+        {
+            string cabecera = LeerCabecera(s);
+            if (cabecera == null) return false;
+            string[] lineas = cabecera.Split(new[] { "\r\n" }, StringSplitOptions.RemoveEmptyEntries);
+            string[] primera = lineas[0].Split(' ');
+            if (primera.Length != 3) return false;
+            Dictionary<string, string> h = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            for (int i = 1; i < lineas.Length; i++)
+            {
+                int p = lineas[i].IndexOf(':');
+                if (p > 0) h[lineas[i].Substring(0, p)] = lineas[i].Substring(p + 1).Trim();
+            }
+            string metodo = primera[0], ruta = primera[1];
+            int corte = ruta.IndexOf('?');
+            if (corte >= 0) ruta = ruta.Substring(0, corte);
+
+            if (!Autorizado(h)) { Responder(s, 401, "text/plain", new byte[0]); return false; }
+
+            if (metodo == "GET")
+            {
+                string archivo;
+                if (ruta == "/eventos") { Transmitir(s, usb); return false; }
+                if (ruta == "/botones") { Responder(s, 200, "application/json", ListaBotones()); return true; }
+                if (ruta.StartsWith("/icono/")) { ResponderIcono(s, ruta.Substring(7)); return true; }
+                if (ruta == "/personajes") { Responder(s, 200, "application/json", Encoding.UTF8.GetBytes(new JavaScriptSerializer().Serialize(Personajes.Lista()))); return true; }
+                if (ruta.StartsWith("/personajes/"))
+                {
+                    string n = ruta.Substring(12);
+                    if (Array.IndexOf(Personajes.Lista(), n) >= 0) { Responder(s, 200, "image/webp", File.ReadAllBytes(Personajes.Ruta(n))); return true; }
+                }
+                if (Archivos.TryGetValue(ruta, out archivo))
+                {
+                    string completo = Path.Combine(Programa.Carpeta, "ui", archivo);
+                    if (File.Exists(completo)) { Responder(s, 200, Tipo(archivo), File.ReadAllBytes(completo)); return true; }
+                }
+                Responder(s, 404, "text/plain", new byte[0]);
+                return true;
+            }
+            if (metodo == "POST" && ruta == "/accion")
+            {
+                string largo, origen, host;
+                int n;
+                if (!h.TryGetValue("Content-Length", out largo) || !int.TryParse(largo, out n) || n < 2 || n > 512) return false;
+                byte[] cuerpo = new byte[n];
+                for (int leido = 0; leido < n; )
+                {
+                    int r = s.Read(cuerpo, leido, n - leido);
+                    if (r <= 0) return false;
+                    leido += r;
+                }
+                h.TryGetValue("Origin", out origen);
+                h.TryGetValue("Host", out host);
+                if (origen != (secretos == null ? "http://" : "https://") + host) { Responder(s, 403, "text/plain", new byte[0]); return false; }
+                Responder(s, Ejecutar(Encoding.UTF8.GetString(cuerpo)) ? 204 : 422, "text/plain", new byte[0]);
+                return true;
+            }
+            Responder(s, 405, "text/plain", new byte[0]);
+            return false;
+        }
+
+        bool Autorizado(Dictionary<string, string> h)
+        {
+            if (secretos == null) return true;
+            string cookies;
+            if (!h.TryGetValue("Cookie", out cookies)) return false;
+            foreach (string c in cookies.Split(';'))
+            {
+                string t = c.Trim();
+                if (t.StartsWith("clave=")) return Secretos.Iguales(Encoding.UTF8.GetBytes(t.Substring(6)), Encoding.UTF8.GetBytes(secretos.Clave));
+            }
+            return false;
+        }
+
+        bool Ejecutar(string json)
+        {
+            try
+            {
+                Dictionary<string, object> d = new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(json);
+                if (Programa.Demo) return true;
+                object v;
+                if (d.TryGetValue("volumen", out v)) { Sonido.Fijar(Convert.ToSingle(v)); estado.Avisar(); return true; }
+                if (d.TryGetValue("silencio", out v)) { Sonido.Silenciar(Convert.ToBoolean(v)); estado.Avisar(); return true; }
+                if (d.TryGetValue("medio", out v)) { bool ok = Medios.Ordenar(v as string); estado.Avisar(); return ok; }
+                if (d.TryGetValue("personaje", out v)) { bool ok = Personajes.Elegir(v as string); estado.Avisar(); return ok; }
+                if (d.TryGetValue("sistema", out v)) return Acciones.Sistema(v as string);
+                if (d.TryGetValue("boton", out v))
+                    foreach (Boton b in config.Botones)
+                        if (b.Id == v as string) { Acciones.Abrir(b); return true; }
+                return false;
+            }
+            catch (Exception e) { Programa.Anotar("Acción: " + e.Message); return false; }
+        }
+
+        byte[] ListaBotones()
+        {
+            List<object> l = new List<object>();
+            foreach (Boton b in config.Botones) l.Add(new { id = b.Id, nombre = b.Nombre });
+            return Encoding.UTF8.GetBytes(new JavaScriptSerializer().Serialize(l));
+        }
+
+        void ResponderIcono(Stream s, string id)
+        {
+            foreach (Boton b in config.Botones)
+            {
+                if (b.Id != id) continue;
+                byte[] png;
+                lock (iconos)
+                {
+                    if (!iconos.TryGetValue(id, out png)) iconos[id] = png = Iconos.Png(b.Abrir, 96);
+                }
+                if (png == null) break;
+                Responder(s, 200, "image/png", png);
+                return;
+            }
+            Responder(s, 404, "text/plain", new byte[0]);
+        }
+
+        void Transmitir(Stream s, bool usb)
+        {
+            byte[] inicio = Encoding.ASCII.GetBytes("HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nCache-Control: no-store\r\nConnection: close\r\n\r\nretry: 60000\n\n");
+            s.Write(inicio, 0, inicio.Length);
+            if (usb) Interlocked.Increment(ref porUsb); else Interlocked.Increment(ref porWifi);
+            estado.Entrar();
+            try
+            {
+                long visto = -1;
+                while (true)
+                {
+                    byte[] m = Encoding.UTF8.GetBytes("data: " + estado.Esperar(ref visto) + "\n\n");
+                    s.Write(m, 0, m.Length);
+                    s.Flush();
+                }
+            }
+            finally
+            {
+                estado.Salir();
+                if (usb) Interlocked.Decrement(ref porUsb); else Interlocked.Decrement(ref porWifi);
+            }
+        }
+
+        static string Tipo(string archivo)
+        {
+            switch (Path.GetExtension(archivo))
+            {
+                case ".html": return "text/html; charset=utf-8";
+                case ".css": return "text/css; charset=utf-8";
+                case ".js": return "text/javascript; charset=utf-8";
+                default: return "image/jpeg";
+            }
+        }
+
+        static void Responder(Stream s, int codigo, string tipo, byte[] cuerpo)
+        {
+            string motivo = codigo == 200 ? "OK" : codigo == 204 ? "No Content" : "Error";
+            byte[] cab = Encoding.ASCII.GetBytes("HTTP/1.1 " + codigo + " " + motivo + "\r\nContent-Type: " + tipo
+                + (codigo == 204 ? "" : "\r\nContent-Length: " + cuerpo.Length)
+                + "\r\nCache-Control: no-cache\r\nX-Content-Type-Options: nosniff\r\nX-Frame-Options: DENY"
+                + "\r\nContent-Security-Policy: default-src 'self'; style-src 'self' 'unsafe-inline'\r\n\r\n");
+            byte[] todo = new byte[cab.Length + cuerpo.Length];
+            cab.CopyTo(todo, 0);
+            cuerpo.CopyTo(todo, cab.Length);
+            s.Write(todo, 0, todo.Length);
+            s.Flush();
+        }
+    }
+}

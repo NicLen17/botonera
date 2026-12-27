@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="760" viewBox="0 0 560 760">
+  <!-- Dibujo original de este proyecto. -->
+  <path d="M392 640c70 26 128-10 118-74-8-50-62-56-68-18-4 26 26 34 34 16" fill="none" stroke="#c9cfde" stroke-width="40" stroke-linecap="round"/>
+  <path d="M176 330c-58 92-88 210-74 318 6 60 44 92 104 92h148c62 0 98-34 104-92 12-112-16-228-76-318z" fill="#eceff6"/>
+  <path d="M382 330c60 90 88 206 76 318-6 58-42 92-104 92h-46c76-60 104-230 40-404z" fill="#c9cfde"/>
+  <path d="M212 740c-12-70-8-150 12-210M340 740c12-70 8-150-10-210" fill="none" stroke="#aab3c8" stroke-width="7" stroke-linecap="round"/>
+  <path d="M130 740c0-34 30-52 62-52s56 20 56 52zM304 740c0-34 26-52 58-52s62 18 62 52z" fill="#fbfcff"/>
+  <path d="M116 176 104 40c-2-18 14-24 28-12l92 74zM440 176l14-136c2-18-14-24-28-12l-94 74z" fill="#eceff6"/>
+  <path d="M136 140 130 72l56 46zM422 140l8-68-58 46z" fill="#e58b93"/>
+  <ellipse cx="279" cy="216" rx="176" ry="142" fill="#eceff6"/>
+  <path d="M360 90c60 26 95 72 95 126 0 72-66 132-150 141 70-40 98-160 55-267z" fill="#d6dbe8"/>
+  <path d="M178 218c14 20 44 20 58 0M322 218c14 20 44 20 58 0" fill="none" stroke="#2b3350" stroke-width="9" stroke-linecap="round"/>
+  <path d="M266 254h26l-13 15z" fill="#de6a76"/>
+  <path d="M279 269c-2 18-28 20-34 6M279 269c2 18 28 20 34 6" fill="none" stroke="#2b3350" stroke-width="6" stroke-linecap="round"/>
+  <ellipse cx="170" cy="258" rx="24" ry="12" fill="#e58b93" opacity=".5"/><ellipse cx="388" cy="258" rx="24" ry="12" fill="#e58b93" opacity=".5"/>
+  <path d="M134 330c80 52 214 52 292 0 20 18 22 44 6 60-88 54-220 54-304 0-16-18-14-42 6-60z" fill="#c43f58"/>
+  <path d="M426 330c20 18 22 44 6 60-40 24-88 38-136 40 50-20 94-54 130-100z" fill="#9c2f47"/>
+  <path d="M178 400c-10 60-26 108-50 150l62 22c22-48 34-100 40-156z" fill="#c43f58"/>
+  <path d="M206 408c-6 60-20 110-40 156l24 8c22-48 34-100 40-156z" fill="#9c2f47"/>
+  <g transform="translate(410 96)">
+    <g fill="#de6a76"><circle cy="-24" r="21"/><circle cx="23" cy="-7" r="21"/><circle cx="14" cy="19" r="21"/><circle cx="-14" cy="19" r="21"/><circle cx="-23" cy="-7" r="21"/></g>
+    <circle r="13" fill="#f2a2aa"/><circle r="7" fill="#f6dc8f"/>
+  </g>
+</svg>
