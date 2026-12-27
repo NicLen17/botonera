@@ -14,6 +14,6 @@ $refs = 'System.Drawing.dll', 'System.Windows.Forms.dll', 'System.Web.Extensions
 if ($LASTEXITCODE) { throw 'Hubo errores de compilacion.' }
 
 Copy-Item "$PSScriptRoot\ui\*" "$app\ui" -Recurse -Force
-Copy-Item "$PSScriptRoot\Botonera.exe.config" $app -Force
+Copy-Item "$PSScriptRoot\Botonera.exe.config", "$PSScriptRoot\icono.ico" $app -Force
 if (-not (Test-Path "$app\config.json")) { Copy-Item "$PSScriptRoot\config.ejemplo.json" "$app\config.json" }
 "Listo: $app\Botonera.exe"

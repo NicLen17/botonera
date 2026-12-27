@@ -139,3 +139,7 @@ La PC solo toma mediciones mientras hay una tablet mirando. La interfaz no tiene
 - **Temperatura del procesador.** Sin un controlador con permisos de administrador no hay un dato confiable. El disponible (PawnIO) no tiene una auditoría independiente y FACEIT lo bloquea, así que no se usa.
 - **Encender la PC.** Apagada no escucha a la tablet.
 - **Funcionar fuera de casa.** No abrir el puerto 8770 en el router. El camino previsto es una red privada (WireGuard o similar) entre la tablet y la PC: la clave, el certificado y el protocolo quedan iguales. Solo se suma la dirección de esa red a la lista que la PC le pasa a la tablet (`Direcciones()` en `pc\src\Usb.cs`, `buscar()` en `Enlace.java`). Si usa un rango distinto de los privados habituales, hay que sumarlo en `EsLocal()` de `Servidor.cs` y en la regla del firewall.
+
+## Licencia
+
+[MIT](LICENSE): se puede usar, modificar y compartir manteniendo el aviso de autoría.

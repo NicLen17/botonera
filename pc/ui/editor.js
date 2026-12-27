@@ -9,6 +9,7 @@ let ocultas = []; // las medidas apagadas también conservan su lugar en la list
 async function pedir(ruta, cuerpo) {
   const r = await fetch('/editor/' + ruta, cuerpo === undefined ? {} : { method: 'POST', body: cuerpo instanceof Blob ? cuerpo : JSON.stringify(cuerpo) })
     .catch(() => { throw new Error('Botonera está cerrada. Volver a abrirla desde el escritorio.'); });
+  if (r.status === 401) throw new Error('Botonera se reinició. Cerrar esta ventana y volver a abrirla desde el escritorio.');
   const d = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(d.error || 'No se pudo guardar.');
   return d;

@@ -2,7 +2,7 @@
 
 Uso: python arte.py [ruta a scene.ts]     (necesita Pillow, numpy y Chrome)
 
-Siempre convierte pc/dibujos/*.svg. Si encuentra el tema Fuyu Glass, que es privado, saca además de ahí el cielo
+Siempre convierte pc/icono.svg y pc/dibujos/*.svg. Si encuentra el tema Fuyu Glass, que es privado, saca además de ahí el cielo
 y sus personajes. Esos personajes son fan art de otros artistas: quedan fuera de git (ver .gitignore).
 """
 import json
@@ -93,6 +93,15 @@ def tema(ruta):
             guardar(f.result(), n)
 
 
+
+def icono():
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
+        im = foto(Path(d), "icono", (Path(__file__).parent / "icono.svg").read_text(encoding="utf-8"), 256, 256)
+    im.save(UI / "icono.png", optimize=True)
+    im.save(Path(__file__).parent / "icono.ico", sizes=[(n, n) for n in (16, 20, 24, 32, 48, 64, 256)])
+
+
+icono()
 dibujos()
 rutas = [Path(sys.argv[1])] if len(sys.argv) > 1 else sorted(TEMAS.glob("*/hooks/scene.ts"), key=lambda p: p.stat().st_mtime)
 if rutas:

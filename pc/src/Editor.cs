@@ -61,6 +61,7 @@ namespace Botonera
                 if (ruta == "/editor") return Archivo("editor.html", "text/html; charset=utf-8");
                 if (ruta == "/editor/editor.css") return Archivo("editor.css", "text/css; charset=utf-8");
                 if (ruta == "/editor/editor.js") return Archivo("editor.js", "text/javascript; charset=utf-8");
+                if (ruta == "/editor/icono.png") return Archivo("icono.png", "image/png");
                 if (ruta == "/editor/estado") return Json(Todo());
                 if (ruta == "/editor/programas") return Json(Lista());
                 if (ruta.StartsWith("/editor/programas/")) return IconoDe(ruta.Substring(18));

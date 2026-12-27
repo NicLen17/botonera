@@ -244,11 +244,15 @@ function recibir(d) {
   }
   texto($('titulo'), d.medio && d.medio.titulo || 'Nada sonando');
   texto($('autor'), d.medio && d.medio.autor || '');
-  if (interfaz && interfaz !== d.ui) return location.reload();
+  if (interfaz && interfaz !== d.ui) {
+    // La app no deja que la página se recargue sola: al avisarle que se cortó, la vuelve a abrir entera.
+    if (tablet) perdida(); else location.reload();
+    return;
+  }
   interfaz = d.ui;
   if (version !== d.v) {
     var v = d.v;
-    fetch('/botones', { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (l) { version = v; crearBotones(l); }).catch(function () {});
+    fetch('/botones', { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (l) { if (version === v) crearBotones(l); }).catch(function () { version = null; }); // si falla, se vuelve a pedir
     version = v;
   }
 }

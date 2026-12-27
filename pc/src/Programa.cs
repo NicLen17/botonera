@@ -127,6 +127,7 @@ namespace Botonera
                 a.TargetPath = Application.ExecutablePath;
                 a.Arguments = "--editar";
                 a.WorkingDirectory = Programa.Carpeta;
+                a.IconLocation = Path.Combine(Programa.Carpeta, "icono.ico");
                 a.Description = "Personalizar el panel de la tablet";
                 a.Save();
             }
