@@ -61,15 +61,14 @@ En PowerShell, dentro de la carpeta del proyecto:
 
 ### Pasarla a otra PC
 
-La tablet ya tiene la app, así que el paso 2 no hace falta: hacer los pasos 1, 4 y 6 en la PC nueva y conectar la tablet por USB. Queda emparejada con la última PC a la que se conectó. Para conservar los botones, copiar `app\config.json`.
+La tablet ya tiene la app, así que el paso 2 no hace falta: hacer los pasos 1, 4 y 6 en la PC nueva y conectar la tablet por USB. Queda emparejada con la última PC a la que se conectó. Para conservar los accesos y las imágenes, copiar `app\config.json` y `app\ui\personajes`.
 
 ## Uso diario
 
 | Quiero… | Cómo |
 |---|---|
-| Agregar un programa | Ícono de Botonera junto al reloj → **Agregar programa…** |
-| Quitar u ordenar botones | El mismo menú → **Editar botones**. Al guardar, la tablet se actualiza sola |
-| Cambiar el personaje | Tocarlo |
+| Cambiar accesos, medidas, imagen o tema | Desde la PC, con el [editor](#editor) |
+| Pasar a la imagen siguiente | Tocarla en la tablet |
 | Salir del panel en la tablet | Mantener el dedo sobre la hora: ajustes de Android u otras apps |
 | Apagar, reiniciar o suspender la PC | **Energía**. Hay 5 segundos para cancelar |
 
@@ -77,9 +76,20 @@ La tablet ya tiene la app, así que el paso 2 no hace falta: hacer los pasos 1, 
 
 **Batería:** el USB de la PC puede no alcanzar para cargarla (la tablet de prueba perdía entre 450 y 750 mA). Conviene el cargador de pared y wifi. No dejarla dentro del gabinete de la PC: el calor daña la batería.
 
-### Tipos de botón
+### Editor
 
-Los botones están en `app\config.json`. En `abrir` va cualquiera de estos:
+![El editor](docs/editor.png)
+
+Se abre con doble clic en el ícono de Botonera junto al reloj. Con clic derecho → **Crear acceso en el escritorio** queda también a mano ahí. Muestra la tablet en vivo, y cada cambio se guarda solo y le llega en el momento:
+
+- **Accesos** (hasta 16): agregar cualquier programa instalado o un archivo, renombrar, ordenar y quitar.
+- **Medidas:** elegir cuáles se ven y en qué orden.
+- **Imagen:** elegir una, ninguna o agregar una propia. Conviene que tenga fondo transparente.
+- **Tema:** oscuro o claro.
+
+### El archivo de configuración
+
+El editor guarda en `app\config.json`, que también se puede cambiar a mano. En `abrir` va cualquiera de estos:
 
 | Qué | Ejemplo |
 |---|---|
@@ -103,6 +113,7 @@ La PC solo toma mediciones mientras hay una tablet mirando. La interfaz no tiene
 - La clave (256 bits) se crea en la PC, se guarda cifrada para tu usuario de Windows y pasa a la tablet solo por USB.
 - Todo el tráfico va cifrado (TLS). La tablet acepta únicamente el certificado exacto de tu PC, y la PC rechaza a quien no tenga la clave.
 - La tablet manda el identificador de un botón, nunca un comando. Solo se abre lo que está en `config.json`.
+- El editor atiende únicamente a esta PC, con un pase que cambia en cada arranque. Ni la tablet ni la red pueden agregar accesos.
 - La PC atiende solo direcciones de redes privadas; el firewall, solo la red local.
 - `app\` guarda la clave y `android\firma\` la firma de la app. Ninguna se sube a git: no compartirlas.
 - Para cambiar la clave: salir de Botonera, borrar `app\datos\secreto.bin`, abrirla y conectar la tablet por USB.
@@ -120,7 +131,7 @@ La PC solo toma mediciones mientras hay una tablet mirando. La interfaz no tiene
 
 - **Interfaz** (`pc\ui`) y **programa de la PC** (`pc\src`): salir de Botonera y correr `pc\compilar.ps1`. No hace falta reinstalar la app.
 - **App de la tablet** (`android`): repetir los pasos 2 y 3. No borrar `android\firma`: con otra firma hay que desinstalar antes de actualizar.
-- **Personajes:** cualquier `.webp` transparente en `pc\ui\personajes`, de unos 330 px de alto. `python pc\arte.py` convierte los `.svg` de `pc\dibujos`. Usar dibujos propios o con una licencia que lo permita.
+- **Imágenes:** además del editor, `python pc\arte.py` convierte los `.svg` de `pc\dibujos`. Si se van a publicar, que sean propias o con una licencia que lo permita.
 - **Ver el panel en la PC sin ejecutar nada:** `app\Botonera.exe --demo` y abrir http://localhost:8771.
 
 ## Qué no hace

@@ -1,25 +1,18 @@
 /* Pensado para 1024x600 en un WebView viejo: sin backdrop-filter, sin sombras ni animaciones continuas.
    El vidrio es una segunda imagen ya desenfocada, alineada con el fondo por panel.js. */
-:root { /* tinta de noche de Fuyu Glass: hielo y ciruelo */
-  --tinta: #e8eef7;
-  --tinta-2: #9aa7ba;
-  --hielo: #9fc3ee;
-  --ciruelo: #e58b93;
-  --aviso: #f1b83e;
-  --filo: rgba(159, 195, 238, .17);
-  --hueco: rgba(255, 255, 255, .15);
+:root {
   --margen: 28px;
   --aire: 14px;
   --curva: cubic-bezier(.22, 1, .36, 1);
 }
 * { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
-html, body { height: 100%; overflow: hidden; background: #010204; }
+html, body { height: 100%; overflow: hidden; background: var(--base); }
 body {
   color: var(--tinta);
   font-family: Roboto, "Segoe UI", sans-serif;
   -webkit-user-select: none; user-select: none;
   touch-action: none;
-  background: #010204 url(/fondo.jpg) 0 0 / 100% 100% no-repeat;
+  background: var(--base) var(--fondo) 0 0 / 100% 100% no-repeat;
 }
 button { font: inherit; color: inherit; border: 0; padding: 0; background: none; }
 :focus { outline: none; }
@@ -34,7 +27,7 @@ main {
 }
 
 .vidrio, .boton {
-  background: #0b0f18 url(/fondo-vidrio.jpg) no-repeat;
+  background: var(--panel) var(--fondo-vidrio) no-repeat;
   border: 1px solid var(--filo);
   border-radius: 22px;
 }
@@ -62,6 +55,7 @@ svg { fill: none; stroke: var(--hielo); stroke-width: 1.6; stroke-linecap: round
 #personaje img:not([src]) { visibility: hidden; }
 
 .medidas { grid-area: medidas; position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 16px 20px 18px; gap: 20px; }
+.medidas[hidden], .medida[hidden], #personaje[hidden] { display: none; }
 .medida { min-width: 0; }
 .medida h2 { font-size: 14px; font-weight: 400; color: var(--tinta-2); white-space: nowrap; }
 .medida p { margin-top: 2px; white-space: nowrap; }
@@ -74,8 +68,8 @@ svg { fill: none; stroke: var(--hielo); stroke-width: 1.6; stroke-linecap: round
 .ciruelo { stop-color: var(--ciruelo); }
 .flor { fill: var(--ciruelo); }
 .centro { fill: #fff4d6; }
-.brote path { stroke: #c2ccdb; stroke-width: 1; opacity: .5; }
-.brote circle { fill: #c2ccdb; opacity: .4; }
+.brote path { stroke: var(--rama); stroke-width: 1; opacity: .5; }
+.brote circle { fill: var(--rama); opacity: .4; }
 .abierto circle { fill: var(--ciruelo); opacity: 1; }
 .carril { background: var(--hueco); overflow: hidden; }
 .carril div { height: 100%; background: linear-gradient(90deg, var(--hielo), var(--ciruelo)); transform: scaleX(0); transform-origin: 0 50%; }
@@ -89,7 +83,7 @@ svg { fill: none; stroke: var(--hielo); stroke-width: 1.6; stroke-linecap: round
 .boton { min-width: 0; min-height: 0; padding: 6px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 9px; }
 .boton img { width: 48px; height: 48px; }
 .boton span { max-width: 100%; font-size: 14px; line-height: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.boton.abriendo { background-color: #2a3550; border-color: var(--hielo); background-image: none; }
+.boton.abriendo { background-color: var(--abriendo); border-color: var(--hielo); background-image: none; }
 .boton.fallo span { color: var(--aviso); }
 .vacio { grid-column: 1 / -1; align-self: center; text-align: center; font-size: 17px; line-height: 26px; }
 
@@ -107,27 +101,27 @@ svg { fill: none; stroke: var(--hielo); stroke-width: 1.6; stroke-linecap: round
 .tema span { font-size: 15px; line-height: 20px; color: var(--tinta-2); }
 #volumen { position: relative; flex: none; width: 304px; height: 60px; margin: 0 6px; border-radius: 12px; }
 .carril { position: absolute; left: 14px; right: 14px; top: 27px; height: 6px; border-radius: 3px; }
-.perilla { position: absolute; left: 0; top: 16px; width: 28px; height: 28px; border-radius: 50%; background: var(--tinta); }
+.perilla { position: absolute; left: 0; top: 16px; width: 28px; height: 28px; border-radius: 50%; background: var(--perilla); }
 #nivel { width: 36px; text-align: right; font-size: 18px; font-weight: 300; }
 .sin-voz #volumen, .sin-voz #nivel { opacity: .5; }
 
-#menu { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 2; display: grid; place-items: center; background: rgba(1, 2, 4, .86); }
+#menu { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 2; display: grid; place-items: center; background: var(--velo); }
 #menu[hidden] { display: none; }
 .hoja { width: 500px; max-width: calc(100% - 36px); text-align: center; }
 .hoja h2 { font-size: 28px; font-weight: 300; line-height: 36px; }
 .opciones { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--aire); margin: 28px 0 18px; }
-.opciones button { height: 132px; border: 1px solid var(--filo); border-radius: 22px; background: #0d121d; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; font-size: 17px; }
+.opciones button { height: 132px; border: 1px solid var(--filo); border-radius: 22px; background: var(--panel); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; font-size: 17px; }
 .opciones svg { width: 38px; height: 38px; stroke-width: 1.3; }
-.opciones button:active, #cancelar:active { background: #1d2639; }
+.opciones button:active, #cancelar:active { background: var(--toque); }
 .contando .opciones { visibility: hidden; }
-#cancelar { width: 100%; height: 56px; border-radius: 28px; border: 1px solid var(--filo); background: #0d121d; font-size: 18px; }
+#cancelar { width: 100%; height: 56px; border-radius: 28px; border: 1px solid var(--filo); background: var(--panel); font-size: 18px; }
 .contando #cancelar { border-color: var(--ciruelo); }
 
 /* La respuesta al dedo es inmediata; solo la vuelta es gradual. */
 button { transition: transform .16s var(--curva); }
 button:active { transform: scale(.96); transition: none; }
 .sonido button:active { background: var(--hueco); }
-.boton:active, .atajos button:active { background-color: #1d2639; background-image: none; border-color: var(--hielo); }
+.boton:active, .atajos button:active { background-color: var(--toque); background-image: none; border-color: var(--hielo); }
 #personaje:active { transform: none; opacity: .75; }
 @media (prefers-reduced-motion: reduce) { button { transition: none; } }
 

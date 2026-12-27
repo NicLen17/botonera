@@ -75,6 +75,8 @@ namespace Botonera
             if (Sonido.Leer(out vol, out mudo)) { d["vol"] = Math.Round(vol, 2); d["mudo"] = mudo; }
             d["medio"] = Medios.Leer();
             d["personaje"] = Personajes.Elegido;
+            d["tema"] = config.Tema;
+            d["medidas"] = config.Medidas;
             d["v"] = config.Version;
             d["ui"] = VersionInterfaz();
             return d;

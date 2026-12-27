@@ -7,10 +7,10 @@ $md = "$env:WINDIR\System32\WinMetadata"
 New-Item -ItemType Directory -Force "$app\ui" | Out-Null
 
 $fuentes = Get-ChildItem "$PSScriptRoot\src\*.cs" | ForEach-Object { $_.FullName }
-$refs = 'System.Drawing.dll', 'System.Windows.Forms.dll', 'System.Web.Extensions.dll', 'System.Security.dll', 'System.Core.dll',
+$refs = 'System.Drawing.dll', 'System.Windows.Forms.dll', 'System.Web.Extensions.dll', 'System.Security.dll', 'System.Core.dll', 'Microsoft.CSharp.dll',
     'System.Runtime.dll', 'System.Threading.Tasks.dll', 'System.Runtime.InteropServices.WindowsRuntime.dll' |
     ForEach-Object { "/r:$net\$_" }
-& "$net\csc.exe" /nologo /optimize /platform:x64 /target:winexe /codepage:65001 "/out:$app\Botonera.exe" $refs "/r:$md\Windows.Media.winmd" "/r:$md\Windows.Foundation.winmd" $fuentes
+& "$net\csc.exe" /nologo /optimize /platform:x64 /target:winexe "/win32icon:$PSScriptRoot\icono.ico" /codepage:65001 "/out:$app\Botonera.exe" $refs "/r:$md\Windows.Media.winmd" "/r:$md\Windows.Foundation.winmd" $fuentes
 if ($LASTEXITCODE) { throw 'Hubo errores de compilacion.' }
 
 Copy-Item "$PSScriptRoot\ui\*" "$app\ui" -Recurse -Force

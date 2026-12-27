@@ -18,21 +18,24 @@ namespace Botonera
         static readonly Dictionary<string, string> Archivos = new Dictionary<string, string>
         {
             { "/", "index.html" }, { "/panel.css", "panel.css" }, { "/panel.js", "panel.js" },
-            { "/fondo.jpg", "fondo.jpg" }, { "/fondo-vidrio.jpg", "fondo-vidrio.jpg" }
+            { "/fondo.jpg", "fondo.jpg" }, { "/fondo-vidrio.jpg", "fondo-vidrio.jpg" },
+            { "/tema.css", "tema.css" }, { "/fondo-claro.jpg", "fondo-claro.jpg" }, { "/fondo-claro-vidrio.jpg", "fondo-claro-vidrio.jpg" }
         };
 
         readonly Configuracion config;
         readonly Estado estado;
-        readonly Secretos secretos; // null solo en la vista previa
+        readonly Secretos secretos; // null en la vista previa y en el editor, que solo atienden a esta PC
+        readonly Editor editor;
         readonly Dictionary<string, byte[]> iconos = new Dictionary<string, byte[]>();
         int conexiones, porUsb, porWifi;
 
-        public Servidor(Configuracion config, Estado estado, Secretos secretos)
+        public Servidor(Configuracion config, Estado estado, Secretos secretos, Editor editor)
         {
-            this.config = config; this.estado = estado; this.secretos = secretos;
+            this.config = config; this.estado = estado; this.secretos = secretos; this.editor = editor;
         }
 
-        public void Iniciar(int puerto)
+        /// Con puerto 0, Windows elige uno libre. Devuelve el que quedó.
+        public int Iniciar(int puerto)
         {
             TcpListener oyente = new TcpListener(secretos == null ? IPAddress.Loopback : IPAddress.Any, puerto);
             oyente.ExclusiveAddressUse = true;
@@ -54,6 +57,7 @@ namespace Botonera
                 }
             });
             if (secretos != null) Hilo("descubrir", delegate { ResponderBusquedas(puerto); });
+            return ((IPEndPoint)oyente.LocalEndpoint).Port;
         }
 
         static void Hilo(string nombre, ThreadStart f)
@@ -158,12 +162,31 @@ namespace Botonera
                 int p = lineas[i].IndexOf(':');
                 if (p > 0) h[lineas[i].Substring(0, p)] = lineas[i].Substring(p + 1).Trim();
             }
-            string metodo = primera[0], ruta = primera[1];
+            string metodo = primera[0], ruta = primera[1], consulta = "";
             int corte = ruta.IndexOf('?');
-            if (corte >= 0) ruta = ruta.Substring(0, corte);
+            if (corte >= 0) { consulta = ruta.Substring(corte + 1); ruta = ruta.Substring(0, corte); }
 
+            if (editor != null && metodo == "GET" && ruta == "/entrar" && consulta.StartsWith("p=") && Iguales(consulta.Substring(2), editor.Pase))
+            {
+                Responder(s, 302, "text/plain", new byte[0], "\r\nLocation: /editor\r\nSet-Cookie: pase=" + editor.Pase + "; Path=/; HttpOnly; SameSite=Strict");
+                return true;
+            }
             if (!Autorizado(h)) { Responder(s, 401, "text/plain", new byte[0]); return false; }
 
+            if (editor != null && (ruta == "/editor" || ruta.StartsWith("/editor/")))
+            {
+                byte[] datos = new byte[0];
+                if (metodo == "POST")
+                {
+                    if (!MismoOrigen(h)) { Responder(s, 403, "text/plain", new byte[0]); return false; }
+                    datos = LeerCuerpo(s, h, ruta.StartsWith("/editor/imagen/") ? Editor.MaxImagen : 65536);
+                    if (datos == null) { Responder(s, 413, "text/plain", new byte[0]); return false; }
+                }
+                else if (metodo != "GET") { Responder(s, 405, "text/plain", new byte[0]); return false; }
+                Editor.Respuesta r = editor.Atender(metodo, ruta, datos);
+                Responder(s, r.Codigo, r.Tipo, r.Cuerpo);
+                return true;
+            }
             if (metodo == "GET")
             {
                 string archivo;
@@ -179,26 +202,23 @@ namespace Botonera
                 if (Archivos.TryGetValue(ruta, out archivo))
                 {
                     string completo = Path.Combine(Programa.Carpeta, "ui", archivo);
-                    if (File.Exists(completo)) { Responder(s, 200, Tipo(archivo), File.ReadAllBytes(completo)); return true; }
+                    if (File.Exists(completo)) 
+                    {
+                        byte[] b = File.ReadAllBytes(completo);
+                        // El tema va puesto desde el principio para que la pantalla no parpadee al cargar.
+                        if (ruta == "/") b = Encoding.UTF8.GetBytes(Encoding.UTF8.GetString(b).Replace("<html lang=\"es\">", "<html lang=\"es\" class=\"" + config.Tema + "\">"));
+                        Responder(s, 200, Tipo(archivo), b);
+                        return true;
+                    }
                 }
                 Responder(s, 404, "text/plain", new byte[0]);
                 return true;
             }
             if (metodo == "POST" && ruta == "/accion")
             {
-                string largo, origen, host;
-                int n;
-                if (!h.TryGetValue("Content-Length", out largo) || !int.TryParse(largo, out n) || n < 2 || n > 512) return false;
-                byte[] cuerpo = new byte[n];
-                for (int leido = 0; leido < n; )
-                {
-                    int r = s.Read(cuerpo, leido, n - leido);
-                    if (r <= 0) return false;
-                    leido += r;
-                }
-                h.TryGetValue("Origin", out origen);
-                h.TryGetValue("Host", out host);
-                if (origen != (secretos == null ? "http://" : "https://") + host) { Responder(s, 403, "text/plain", new byte[0]); return false; }
+                byte[] cuerpo = LeerCuerpo(s, h, 512);
+                if (cuerpo == null) return false;
+                if (!MismoOrigen(h)) { Responder(s, 403, "text/plain", new byte[0]); return false; }
                 Responder(s, Ejecutar(Encoding.UTF8.GetString(cuerpo)) ? 204 : 422, "text/plain", new byte[0]);
                 return true;
             }
@@ -206,15 +226,41 @@ namespace Botonera
             return false;
         }
 
+        static byte[] LeerCuerpo(Stream s, Dictionary<string, string> h, int maximo)
+        {
+            string largo;
+            int n;
+            if (!h.TryGetValue("Content-Length", out largo) || !int.TryParse(largo, out n) || n < 2 || n > maximo) return null;
+            byte[] cuerpo = new byte[n];
+            for (int leido = 0; leido < n; )
+            {
+                int r = s.Read(cuerpo, leido, n - leido);
+                if (r <= 0) return null;
+                leido += r;
+            }
+            return cuerpo;
+        }
+
+        bool MismoOrigen(Dictionary<string, string> h)
+        {
+            string origen, host;
+            h.TryGetValue("Origin", out origen);
+            h.TryGetValue("Host", out host);
+            return origen == (secretos == null ? "http://" : "https://") + host;
+        }
+
+        static bool Iguales(string a, string b) { return Secretos.Iguales(Encoding.UTF8.GetBytes(a), Encoding.UTF8.GetBytes(b)); }
+
         bool Autorizado(Dictionary<string, string> h)
         {
-            if (secretos == null) return true;
+            if (secretos == null && editor == null) return true;
+            string nombre = editor != null ? "pase=" : "clave=", valor = editor != null ? editor.Pase : secretos.Clave;
             string cookies;
             if (!h.TryGetValue("Cookie", out cookies)) return false;
             foreach (string c in cookies.Split(';'))
             {
                 string t = c.Trim();
-                if (t.StartsWith("clave=")) return Secretos.Iguales(Encoding.UTF8.GetBytes(t.Substring(6)), Encoding.UTF8.GetBytes(secretos.Clave));
+                if (t.StartsWith(nombre)) return Iguales(t.Substring(nombre.Length), valor);
             }
             return false;
         }
@@ -224,7 +270,7 @@ namespace Botonera
             try
             {
                 Dictionary<string, object> d = new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(json);
-                if (Programa.Demo) return true;
+                if (secretos == null) return true; // la vista previa y el editor no ejecutan nada
                 object v;
                 if (d.TryGetValue("volumen", out v)) { Sonido.Fijar(Convert.ToSingle(v)); estado.Avisar(); return true; }
                 if (d.TryGetValue("silencio", out v)) { Sonido.Silenciar(Convert.ToBoolean(v)); estado.Avisar(); return true; }
@@ -297,13 +343,15 @@ namespace Botonera
             }
         }
 
-        static void Responder(Stream s, int codigo, string tipo, byte[] cuerpo)
+        void Responder(Stream s, int codigo, string tipo, byte[] cuerpo) { Responder(s, codigo, tipo, cuerpo, ""); }
+
+        void Responder(Stream s, int codigo, string tipo, byte[] cuerpo, string extra)
         {
-            string motivo = codigo == 200 ? "OK" : codigo == 204 ? "No Content" : "Error";
+            string motivo = codigo == 200 ? "OK" : codigo == 204 ? "No Content" : codigo == 302 ? "Found" : "Error";
             byte[] cab = Encoding.ASCII.GetBytes("HTTP/1.1 " + codigo + " " + motivo + "\r\nContent-Type: " + tipo
                 + (codigo == 204 ? "" : "\r\nContent-Length: " + cuerpo.Length)
-                + "\r\nCache-Control: no-cache\r\nX-Content-Type-Options: nosniff\r\nX-Frame-Options: DENY"
-                + "\r\nContent-Security-Policy: default-src 'self'; style-src 'self' 'unsafe-inline'\r\n\r\n");
+                + "\r\nCache-Control: no-cache\r\nX-Content-Type-Options: nosniff\r\nReferrer-Policy: no-referrer\r\nX-Frame-Options: " + (editor != null ? "SAMEORIGIN" : "DENY") + extra
+                + "\r\nContent-Security-Policy: default-src 'self'; img-src 'self' blob:; style-src 'self' 'unsafe-inline'\r\n\r\n");
             byte[] todo = new byte[cab.Length + cuerpo.Length];
             cab.CopyTo(todo, 0);
             cuerpo.CopyTo(todo, cab.Length);

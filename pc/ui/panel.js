@@ -67,6 +67,17 @@ function medida(id, uso, detalle, alerta) {
   if (puesto.get(r) !== uso) { puesto.set(r, uso); crecer(r, uso || 0); }
   if (el.classList.contains('alerta') !== alerta) el.classList.toggle('alerta', alerta);
 }
+var orden = '';
+function acomodar(ids, hayGrafica) {
+  if (!hayGrafica) ids = ids.filter(function (id) { return id !== 'gpu'; });
+  if (orden === ids.join()) return;
+  orden = ids.join();
+  var caja = document.querySelector('.medidas');
+  caja.hidden = !ids.length;
+  ['cpu', 'gpu', 'ram', 'bat'].forEach(function (id) { $(id).hidden = ids.indexOf(id) < 0; });
+  ids.forEach(function (id) { caja.appendChild($(id)); });
+  pintar();
+}
 function coma(n) { return n.toFixed(1).replace('.', ','); }
 function grados(t) { return t == null ? '' : t + ' °C'; }
 
@@ -139,7 +150,7 @@ function crearBotones(lista) {
   if (!lista.length) {
     var p = document.createElement('p');
     p.className = 'vacio';
-    p.textContent = 'Agregá tus programas desde el ícono de Botonera, junto al reloj de la PC.';
+    p.textContent = 'Los accesos se agregan desde la PC, con el ícono de Botonera junto al reloj.';
     caja.appendChild(p);
   }
   lista.forEach(function (b) {
@@ -169,11 +180,13 @@ function crearBotones(lista) {
 
 // ---------- personaje ----------
 var personaje = '', personajes = [];
-fetch('/personajes', { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (l) { personajes = l; }).catch(function () {});
 function mostrarPersonaje(n) {
-  if (!n || n === personaje) return;
+  if (n === personaje) return;
   personaje = n;
-  $('personaje').querySelector('img').src = '/personajes/' + n;
+  $('personaje').hidden = !n;
+  if (n) $('personaje').querySelector('img').src = '/personajes/' + n;
+  if (n && personajes.indexOf(n) < 0) // al empezar, o si se agregó una imagen desde la PC
+    fetch('/personajes', { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (l) { personajes = l; }).catch(function () {});
 }
 $('personaje').addEventListener('click', function () {
   if (personajes.length < 2) return;
@@ -219,7 +232,8 @@ function recibir(d) {
   var c = d.hora + d.zona * 60000 - Date.now();
   if (Math.abs(c - corrimiento) > 1500) { corrimiento = c; reloj(); }
   medida('cpu', d.cpu, d.ghz == null ? '' : coma(d.ghz) + ' GHz', false);
-  $('gpu').hidden = d.gpuNombre == null; // sin placa AMD no hay de dónde leerla
+  acomodar(d.medidas, d.gpuNombre != null); // sin placa AMD no hay de dónde leerla
+  if (!document.documentElement.classList.contains(d.tema)) document.documentElement.className = d.tema;
   texto($('gpu').querySelector('h2'), d.gpuNombre || 'Gráfica');
   medida('gpu', d.gpu, grados(d.gpuT), d.gpuT >= 90);
   medida('ram', d.ram, coma(d.ramGb) + ' GB', d.ram >= 92);

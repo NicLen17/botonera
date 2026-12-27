@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Botonera</title>
+<link rel="stylesheet" href="/tema.css">
+<link rel="stylesheet" href="/editor/editor.css">
+</head>
+<body>
+<main>
+  <section class="vista" aria-label="Así se ve la tablet">
+    <div class="marco"><iframe src="/" title="Así se ve la tablet" tabindex="-1"></iframe></div>
+    <p id="aviso" role="status">Los cambios se guardan solos y la tablet se actualiza en el momento.</p>
+
+    <h2>Tema</h2>
+    <div class="temas" role="radiogroup" aria-label="Tema">
+      <label><input type="radio" name="tema" value="oscuro"><span>Oscuro</span></label>
+      <label><input type="radio" name="tema" value="claro"><span>Claro</span></label>
+    </div>
+
+    <h2>Imagen</h2>
+    <div id="personajes" role="radiogroup" aria-label="Imagen"></div>
+    <div class="fila">
+      <button id="subir">Agregar imagen</button>
+      <button id="carpeta" class="suave">Abrir la carpeta</button>
+      <input type="file" id="archivo" accept="image/png,image/webp,image/svg+xml,image/jpeg,image/gif" hidden>
+    </div>
+  </section>
+
+  <section class="ajustes">
+    <h2>Accesos <small id="cuantos"></small></h2>
+    <ul id="accesos"></ul>
+    <button id="agregar">Agregar acceso</button>
+
+    <h2>Medidas</h2>
+    <ul id="medidas"></ul>
+    <p class="nota">Para ordenar, arrastrar desde los puntos o usar las flechas del teclado.</p>
+  </section>
+</main>
+
+<dialog id="elegir" aria-labelledby="tituloElegir">
+  <h2 id="tituloElegir">Agregar acceso</h2>
+  <input id="buscar" type="search" placeholder="Buscar un programa" aria-label="Buscar un programa">
+  <ul id="programas"></ul>
+  <div class="fila"><button id="examinar">Buscar un archivo</button><button id="cerrar" class="suave">Cerrar</button></div>
+</dialog>
+<script src="/editor/editor.js"></script>
+</body>
+</html>

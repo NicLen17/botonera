@@ -65,16 +65,16 @@ namespace Botonera
     /// Ilustración del panel: cualquier .webp de ui\\personajes; la elegida se recuerda en la PC.
     static class Personajes
     {
-        static readonly string carpeta = Path.Combine(Programa.Carpeta, "ui", "personajes");
+        public static readonly string Carpeta = Path.Combine(Programa.Carpeta, "ui", "personajes");
         static readonly string memoria = Path.Combine(Programa.Carpeta, "datos", "personaje.txt");
         static string elegido;
 
-        public static string Ruta(string nombre) { return Path.Combine(carpeta, nombre + ".webp"); }
+        public static string Ruta(string nombre) { return Path.Combine(Carpeta, nombre + ".webp"); }
 
         public static string[] Lista()
         {
-            if (!Directory.Exists(carpeta)) return new string[0];
-            string[] l = Directory.GetFiles(carpeta, "*.webp");
+            if (!Directory.Exists(Carpeta)) return new string[0];
+            string[] l = Directory.GetFiles(Carpeta, "*.webp");
             for (int i = 0; i < l.Length; i++) l[i] = Path.GetFileNameWithoutExtension(l[i]);
             return l;
         }
@@ -85,15 +85,16 @@ namespace Botonera
             {
                 if (elegido != null) return elegido;
                 string[] l = Lista();
-                string antes = File.Exists(memoria) ? File.ReadAllText(memoria).Trim() : "";
-                elegido = Array.IndexOf(l, antes) >= 0 ? antes : l.Length > 0 ? l[0] : "";
+                string antes = File.Exists(memoria) ? File.ReadAllText(memoria).Trim() : null;
+                elegido = antes == "" || Array.IndexOf(l, antes) >= 0 ? antes : l.Length > 0 ? l[0] : "";
                 return elegido;
             }
         }
 
+        /// Con nombre vacío no se muestra ninguna.
         public static bool Elegir(string nombre)
         {
-            if (Array.IndexOf(Lista(), nombre) < 0) return false;
+            if (nombre != "" && Array.IndexOf(Lista(), nombre) < 0) return false;
             elegido = nombre;
             Directory.CreateDirectory(Path.GetDirectoryName(memoria));
             File.WriteAllText(memoria, nombre);

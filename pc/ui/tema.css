@@ -1,0 +1,37 @@
+/* Colores del panel y del editor. Paleta de Fuyu Glass: hielo y ciruelo. */
+:root {
+  --base: #010204;
+  --panel: #0d121d;
+  --tinta: #e8eef7;
+  --tinta-2: #9aa7ba;
+  --hielo: #9fc3ee;
+  --ciruelo: #e58b93;
+  --aviso: #f1b83e;
+  --rama: #c2ccdb;
+  --perilla: #e8eef7;
+  --filo: rgba(159, 195, 238, .17);
+  --hueco: rgba(255, 255, 255, .15);
+  --toque: #1d2639;
+  --abriendo: #2a3550;
+  --velo: rgba(1, 2, 4, .86);
+  --fondo: url(/fondo.jpg);
+  --fondo-vidrio: url(/fondo-vidrio.jpg);
+}
+.claro {
+  --base: #eef2f8;
+  --panel: #f8fafd;
+  --tinta: #28304a;
+  --tinta-2: #56607a;
+  --hielo: #41699f;
+  --ciruelo: #d0526a;
+  --aviso: #8a5a00;
+  --rama: #5d647c;
+  --perilla: #41699f;
+  --filo: rgba(65, 105, 159, .24);
+  --hueco: rgba(40, 60, 100, .17);
+  --toque: #dbe5f3;
+  --abriendo: #c9d8ec;
+  --velo: rgba(238, 242, 248, .9);
+  --fondo: url(/fondo-claro.jpg);
+  --fondo-vidrio: url(/fondo-claro-vidrio.jpg);
+}

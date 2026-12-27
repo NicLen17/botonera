@@ -12,22 +12,27 @@ namespace Botonera
     class Boton
     {
         public string Id, Nombre, Abrir, Argumentos;
+        public string Original; // tal como está escrito en config.json, con %VARIABLES%
     }
 
     /// Lee config.json y lo relee solo cuando el archivo cambia.
     class Configuracion
     {
+        public static readonly string[] Temas = { "oscuro", "claro" }, TodasLasMedidas = { "cpu", "gpu", "ram", "bat" };
         public readonly string Ruta;
         readonly object candado = new object();
         DateTime fecha;
         List<Boton> botones = new List<Boton>();
         int puerto = 8770;
-        string version = "";
+        string version = "", tema = Temas[0];
+        List<string> medidas = new List<string>(TodasLasMedidas);
 
         public Configuracion(string ruta) { Ruta = ruta; Releer(); }
 
         public int Puerto { get { return puerto; } }
         public List<Boton> Botones { get { Releer(); lock (candado) return botones; } }
+        public string Tema { get { Releer(); lock (candado) return tema; } }
+        public List<string> Medidas { get { Releer(); lock (candado) return medidas; } }
         public string Version { get { Releer(); lock (candado) return version; } }
 
         void Releer()
@@ -47,13 +52,24 @@ namespace Botonera
                         Dictionary<string, object> d = (Dictionary<string, object>)o;
                         Boton b = new Boton();
                         b.Nombre = Texto(d, "nombre");
-                        b.Abrir = Environment.ExpandEnvironmentVariables(Texto(d, "abrir"));
+                        b.Original = Texto(d, "abrir");
+                        b.Abrir = Environment.ExpandEnvironmentVariables(b.Original);
                         b.Argumentos = Texto(d, "argumentos");
                         if (b.Abrir == "") continue;
                         b.Id = Secretos.Hex(Secretos.Sha256(Encoding.UTF8.GetBytes(b.Nombre + "|" + b.Abrir + "|" + b.Argumentos))).Substring(0, 12);
                         lista.Add(b);
                     }
                     if (raiz.ContainsKey("puerto")) puerto = Convert.ToInt32(raiz["puerto"]);
+                    string t = Texto(raiz, "tema");
+                    tema = Array.IndexOf(Temas, t) >= 0 ? t : Temas[0];
+                    List<string> m = new List<string>(TodasLasMedidas);
+                    if (raiz.ContainsKey("medidas"))
+                    {
+                        m.Clear();
+                        foreach (object o in (IEnumerable)raiz["medidas"])
+                            if (Array.IndexOf(TodasLasMedidas, o as string) >= 0 && !m.Contains((string)o)) m.Add((string)o);
+                    }
+                    medidas = m;
                     botones = lista;
                     version = Secretos.Hex(Secretos.Sha256(Encoding.UTF8.GetBytes(texto))).Substring(0, 8);
                 }
@@ -65,25 +81,33 @@ namespace Botonera
             }
         }
 
-        static string Texto(Dictionary<string, object> d, string k)
+        public static string Texto(Dictionary<string, object> d, string k)
         {
             object v;
             return d.TryGetValue(k, out v) && v != null ? v.ToString().Trim() : "";
         }
 
-        public void Agregar(string nombre, string abrir)
+        /// Reescribe lo que maneja el editor y conserva cualquier otra opción del archivo.
+        public void Guardar(string tema, List<string> medidas, List<Boton> botones)
         {
             lock (candado)
             {
-                string texto = File.ReadAllText(Ruta, Encoding.UTF8);
-                int fin = texto.LastIndexOf(']');
-                if (fin < 0) throw new InvalidDataException("config.json no tiene la lista de botones.");
                 JavaScriptSerializer js = new JavaScriptSerializer();
-                string antes = texto.Substring(0, fin).TrimEnd();
-                string nuevo = antes + (antes.EndsWith("[") ? "" : ",") + "\r\n    { \"nombre\": " + js.Serialize(nombre)
-                    + ", \"abrir\": " + js.Serialize(abrir) + " }\r\n  " + texto.Substring(fin);
-                js.Deserialize<Dictionary<string, object>>(nuevo);
-                File.WriteAllText(Ruta, nuevo, new UTF8Encoding(false));
+                Dictionary<string, object> raiz = js.Deserialize<Dictionary<string, object>>(File.ReadAllText(Ruta, Encoding.UTF8));
+                StringBuilder t = new StringBuilder("{\r\n");
+                foreach (KeyValuePair<string, object> k in raiz)
+                    if (k.Key != "tema" && k.Key != "medidas" && k.Key != "botones")
+                        t.Append("  " + js.Serialize(k.Key) + ": " + js.Serialize(k.Value) + ",\r\n");
+                t.Append("  \"tema\": " + js.Serialize(tema) + ",\r\n  \"medidas\": " + js.Serialize(medidas) + ",\r\n  \"botones\": [");
+                for (int i = 0; i < botones.Count; i++)
+                    t.Append((i == 0 ? "" : ",") + "\r\n    { \"nombre\": " + js.Serialize(botones[i].Nombre) + ", \"abrir\": " + js.Serialize(botones[i].Original)
+                        + (botones[i].Argumentos == "" ? "" : ", \"argumentos\": " + js.Serialize(botones[i].Argumentos)) + " }");
+                t.Append("\r\n  ]\r\n}\r\n");
+                // Se escribe aparte y se cambia de golpe: un corte de luz no deja el archivo a medias.
+                string nuevo = Ruta + ".nuevo";
+                File.WriteAllText(nuevo, t.ToString(), new UTF8Encoding(false));
+                File.Replace(nuevo, Ruta, null);
+                fecha = DateTime.MinValue;
             }
         }
     }

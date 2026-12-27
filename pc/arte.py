@@ -33,8 +33,8 @@ def escena(ruta):
     return constante("PRE"), constante("POST"), constante("GIRLS")
 
 
-def quieto_y_oscuro(svg):
-    return svg.replace("(prefers-color-scheme: dark)", "all").replace("(prefers-reduced-motion:reduce)", "all")
+def quieto(svg):
+    return svg.replace("(prefers-reduced-motion:reduce)", "all")
 
 
 def foto(carpeta, nombre, cuerpo, w, h, fondo="00000000"):
@@ -65,27 +65,30 @@ def dibujos():
 
 def tema(ruta):
     pre, post, personajes = escena(ruta)
-    pre = quieto_y_oscuro(pre)
+    pre = quieto(pre)
     # La luna pasa de la esquina (taparía el reloj) a detrás del personaje, más tenue.
     pre, n = re.subn(r'<circle class="moon"[^>]*/>', "", pre)
     assert n == 1, "cambió el dibujo del cielo"
     post = '<circle cx="672" cy="230" r="200" fill="url(#mo)" opacity=".42"/>' + post
-    estilo = re.search(r"<style>.*?</style>", pre, re.S).group(0)
+    oscuro, claro = (pre.replace("(prefers-color-scheme: dark)", x) for x in ("all", "not all"))
+    estilo = re.search(r"<style>.*?</style>", oscuro, re.S).group(0)
+
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d, ThreadPoolExecutor(4) as grupo:
         d = Path(d)
         # El cielo se dibuja más grande y se achica: así las ramas quedan a escala de una pantalla de 7 pulgadas.
-        cielo = grupo.submit(foto, d, "cielo", f'<div style="width:1536px;height:900px">{pre}{post}</div>', 1536, 900, "010204ff")
+        cielos = [(n, luz, tinte, grupo.submit(foto, d, n, f'<div style="width:1536px;height:900px">{c}{post}</div>', 1536, 900, fondo))
+                  for n, c, fondo, luz, tinte in (("fondo", oscuro, "010204ff", 0.9, (13, 16, 26)), ("fondo-claro", claro, "f7f9fcff", 0.5, (126, 127, 129)))]
         figuras = {}
         for n, g in personajes.items():
             w, h = g["w"] + 80, g["h"] + 80
             svg = f'<svg xmlns="http://www.w3.org/2000/svg" class="r" width="{w}" height="{h}" viewBox="-40 -40 {w} {h}">{estilo}{g["body"]}</svg>'
             figuras[n] = grupo.submit(foto, d, n, svg, w, h)
-        base = cielo.result().convert("RGB").resize((W, H), Image.LANCZOS)
-        base.save(UI / "fondo.jpg", quality=90, optimize=True)
-        vidrio = np.asarray(base.filter(ImageFilter.GaussianBlur(22)), np.float32)
-        vidrio = vidrio * 0.9 + np.array([13, 16, 26], np.float32)
-        vidrio += np.random.default_rng(3).normal(0, 1.1, vidrio.shape[:2])[..., None]
-        Image.fromarray(np.clip(vidrio, 0, 255).astype(np.uint8)).save(UI / "fondo-vidrio.jpg", quality=88, optimize=True)
+        for n, luz, tinte, cielo in cielos:
+            base = cielo.result().convert("RGB").resize((W, H), Image.LANCZOS)
+            base.save(UI / f"{n}.jpg", quality=90, optimize=True)
+            vidrio = np.asarray(base.filter(ImageFilter.GaussianBlur(22)), np.float32) * luz + np.array(tinte, np.float32)
+            vidrio += np.random.default_rng(3).normal(0, 1.1, vidrio.shape[:2])[..., None]
+            Image.fromarray(np.clip(vidrio, 0, 255).astype(np.uint8)).save(UI / f"{n}-vidrio.jpg", quality=88, optimize=True)
         for n, f in figuras.items():
             guardar(f.result(), n)
 
