@@ -94,11 +94,16 @@ namespace Botonera
                     vista = new Vista();
                     guardia.Change(1000, 1000);
                 }
-                cuadros = 0; bytes = 0;
+                cuadros = 0; bytes = 0; maximo = 0; enEste = 0;
                 Programa.Anotar("Pantalla: la tablet empezó a " + (c ? "controlar" : "ver") + " la PC");
                 if (Aviso != null) Aviso(c ? "La tablet está controlando esta PC." : "La tablet está viendo esta pantalla.", true);
                 List<object> l = new List<object>();
-                foreach (Rectangle m in Monitores()) l.Add(new { w = m.Width, h = m.Height });
+                foreach (Rectangle m in Monitores())
+                {
+                    Escala.Dato e = c ? Escala.Leer(m) : null; // solo ver no cambia nada en la PC
+                    l.Add(new { w = m.Width, h = m.Height, escala = e == null ? 0 : e.Actual, preferida = e == null ? 0 : e.Preferida, escalas = e == null ? new List<int>() : e.Posibles });
+                }
+                timeBeginPeriod(1);
                 return Json(new { sesion = s, controla = c, monitores = l });
             }
         }
@@ -117,7 +122,11 @@ namespace Botonera
             }
             lock (alMando) Soltar();
             mover.Set();
-            Programa.Anotar(string.Format("Pantalla: se cerró a los {0:0} s. {1} {2} imágenes, {3:0.0} por segundo, {4} KB cada una", segundos, porque, cuadros, cuadros / segundos, cuadros == 0 ? 0 : bytes / cuadros / 1024));
+            lock (alCuadro) duplicador.Dispose();
+            timeEndPeriod(1);
+            Escala.Restaurar();
+            Programa.Anotar(string.Format("Pantalla: se cerró a los {0:0} s. {1} {2} imágenes, hasta {3} por segundo, {4} KB cada una{5}", segundos, porque, cuadros, maximo, cuadros == 0 ? 0 : bytes / cuadros / 1024, resumen));
+            resumen = "";
             if (Aviso != null) Aviso("La tablet dejó de ver esta PC.", false);
         }
 
@@ -156,9 +165,9 @@ namespace Botonera
             SetThreadDpiAwarenessContext(new IntPtr(-4)); // coordenadas en píxeles reales, también con la escala de Windows en 125 %
             if (metodo == "GET" && camino == "/pantalla/cuadro")
             {
-                int tiene;
-                int.TryParse(consulta.StartsWith("base=") ? consulta.Substring(5) : "", out tiene);
-                return Vale(s, false, false) ? Cuadro(s, tiene) : Fin();
+                int serie;
+                int.TryParse(consulta.StartsWith("serie=") ? consulta.Substring(6) : "", out serie);
+                return Vale(s, false, false) ? Cuadro(s, serie) : Fin();
             }
             if (metodo != "POST") return Error(404, "");
             Dictionary<string, object> d = null;
@@ -169,8 +178,25 @@ namespace Botonera
             if (camino == "/pantalla/entrar") return Entrar();
             if (camino == "/pantalla/salir")
             {
-                if (Vale(s, false, false)) Cerrar("Se cerró desde la tablet.");
+                if (Vale(s, false, false))
+                {
+                    // Lo que midió la tablet, para saber dónde está el límite.
+                    double a = Numero(d, "red"), b = Numero(d, "abrir"), e = Numero(d, "ritmo");
+                    resumen = string.Format(". En la tablet: hasta {0:0} por segundo, {1:0} ms para recibir y {2:0} ms para abrir cada una", e, a, b);
+                    Cerrar("Se cerró desde la tablet.");
+                }
                 return new Editor.Respuesta { Codigo = 204 };
+            }
+            if (camino == "/pantalla/escala")
+            {
+                if (!Vale(s, true, true)) return Fin();
+                List<Rectangle> l = Monitores();
+                int m = (int)Numero(d, "monitor");
+                int quedo = m >= 0 && m < l.Count ? Escala.Poner(l[m], (int)Numero(d, "escala")) : 0;
+                lock (candado) if (sesion == null) quedo = -1;
+                if (quedo == -1) { Escala.Restaurar(); return Fin(); } // se cerró justo mientras cambiaba
+                mover.Set();
+                return quedo == 0 ? Error(409, "Windows no dejó cambiar el tamaño en ese monitor.") : Json(new { escala = quedo });
             }
             if (camino == "/pantalla/mando")
             {
@@ -192,20 +218,30 @@ namespace Botonera
             return Error(404, "");
         }
 
+        static double Numero(Dictionary<string, object> d, string clave)
+        {
+            object o;
+            return d.TryGetValue(clave, out o) && (o is int || o is decimal || o is double) ? Math.Max(-1, Math.Min(100000, Convert.ToDouble(o))) : 0;
+        }
+
         Editor.Respuesta Fin() { lock (candado) return Error(410, motivo); }
 
         // ---------- imagen ----------
 
         IntPtr memoria, mapaAhora, mapaAntes, bitsAhora, bitsAntes;
-        int ancho, alto, numero, selloVisto;
+        int ancho, alto, numero, selloVisto, serieVista = -1, enEste, maximo;
+        string resumen = "";
+        readonly Duplicador duplicador = new Duplicador();
+        long reabrir, enviado, segundo;
         Rectangle borroso;
         long ultimoCambio, cuadros, bytes;
         readonly Stopwatch reloj = Stopwatch.StartNew();
         static readonly ImageCodecInfo Jpeg = Array.Find(ImageCodecInfo.GetImageEncoders(), delegate(ImageCodecInfo i) { return i.MimeType == "image/jpeg"; });
 
         /// Espera hasta un segundo a que algo cambie y manda solo el pedazo que cambió.
-        /// La tablet pide la siguiente cuando terminó de dibujar esta: el ritmo lo pone ella.
-        Editor.Respuesta Cuadro(string s, int tiene)
+        /// La tablet tiene siempre dos pedidos en camino: mientras dibuja una imagen ya viaja la otra, y el ritmo lo pone ella.
+        /// Dentro de una serie recibe todo lo que se manda; si algo se le pierde, empieza otra serie y la primera va entera.
+        Editor.Respuesta Cuadro(string s, int serie)
         {
             lock (alCuadro)
             {
@@ -221,6 +257,7 @@ namespace Botonera
                         resta = Inactividad - (DateTime.UtcNow - toque).TotalSeconds;
                     }
                     string extra = "\r\nX-Resta: " + (int)Math.Max(0, resta);
+                    int espera = reloj.ElapsedMilliseconds - ultimoCambio < 1500 ? 35 : 120;
                     if (v.W > 0)
                     {
                         List<Rectangle> monitores = Monitores();
@@ -229,45 +266,76 @@ namespace Botonera
                         Rectangle r = Rectangle.Intersect(new Rectangle(v.X, v.Y, v.W, v.H), new Rectangle(0, 0, m.Width, m.Height));
                         if (r.Width < 1 || r.Height < 1) r = new Rectangle(0, 0, m.Width, m.Height);
                         Preparar(v.AnchoFinal, v.AltoFinal);
-                        if (!EscritorioLibre() || !Capturar(new Rectangle(m.X + r.X, m.Y + r.Y, r.Width, r.Height)))
+                        bool todo = serie != serieVista || selloVisto != v.Sello, libre = EscritorioLibre(), nueva = true;
+                        if (libre)
                         {
+                            long falta = 15 - (reloj.ElapsedMilliseconds - enviado); // tope de 60 por segundo
+                            if (falta > 0) Thread.Sleep((int)falta);
+                            if (!duplicador.Sirve(m) && reloj.ElapsedMilliseconds >= reabrir)
+                            {
+                                if (!duplicador.Abrir(m)) reabrir = reloj.ElapsedMilliseconds + 1000;
+                                todo = true;
+                            }
+                            if (duplicador.Sirve(m))
+                            {
+                                Duplicador.Resultado e = duplicador.Esperar(todo ? 0 : 30);
+                                nueva = todo || e != Duplicador.Resultado.Igual;
+                                espera = 0;
+                            }
+                        }
+                        if (!libre || nueva && !Capturar(m, r))
+                        {
+                            duplicador.Dispose();
                             numero++; // lo próximo que se vea va entero
+                            serieVista = -1;
                             return Error(423, "La PC está bloqueada o pide permiso de administrador. Eso se contesta en la PC.", extra);
                         }
                         long ya = reloj.ElapsedMilliseconds;
-                        Rectangle entero = new Rectangle(0, 0, ancho, alto), cambio;
-                        bool todo = tiene != numero || selloVisto != v.Sello;
-                        cambio = todo ? entero : Diferencia();
-                        int calidad = 72;
+                        Rectangle entero = new Rectangle(0, 0, ancho, alto);
+                        Rectangle cambio = todo ? entero : nueva ? Diferencia() : Rectangle.Empty;
+                        byte[] b = null;
                         if (!cambio.IsEmpty)
                         {
-                            ultimoCambio = ya;
                             // Un cursor que titila es chico: va nítido de entrada. Lo grande va liviano y se repasa al quedar quieto.
-                            if (cambio.Width * cambio.Height * 10 < ancho * alto) calidad = 90;
-                            else borroso = borroso.IsEmpty || todo ? cambio : Rectangle.Union(borroso, cambio);
-                        }
-                        else if (!borroso.IsEmpty && ya - ultimoCambio > 350) { cambio = borroso; borroso = Rectangle.Empty; calidad = 90; }
-                        if (!cambio.IsEmpty)
-                        {
-                            byte[] b = Comprimir(cambio, calidad);
+                            int calidad = 90;
+                            if (cambio.Width * cambio.Height * 10 >= ancho * alto)
+                            {
+                                calidad = ya - ultimoCambio < 150 ? 62 : 72;
+                                borroso = borroso.IsEmpty || todo ? cambio : Rectangle.Union(borroso, cambio);
+                            }
+                            ultimoCambio = ya;
+                            b = Comprimir(cambio, calidad, bitsAhora);
                             IntPtr t = mapaAhora; mapaAhora = mapaAntes; mapaAntes = t;
                             t = bitsAhora; bitsAhora = bitsAntes; bitsAntes = t;
+                        }
+                        else if (!borroso.IsEmpty && ya - ultimoCambio > 350)
+                        {
+                            cambio = borroso;
+                            borroso = Rectangle.Empty;
+                            b = Comprimir(cambio, 90, bitsAntes);
+                        }
+                        if (b != null)
+                        {
                             numero++;
                             selloVisto = v.Sello;
+                            serieVista = serie;
+                            enviado = ya;
                             cuadros++;
                             bytes += b.Length;
+                            if (ya - segundo >= 1000) { segundo = ya; enEste = 0; }
+                            maximo = Math.Max(maximo, ++enEste);
                             return new Editor.Respuesta
                             {
                                 Tipo = "image/jpeg", Cuerpo = b,
                                 Extra = extra + "\r\nX-Cuadro: " + new JavaScriptSerializer().Serialize(new
                                 {
-                                    n = numero, m = v.Monitor, mw = m.Width, mh = m.Height, x = r.X, y = r.Y, w = r.Width, h = r.Height, ow = ancho, oh = alto, px = cambio.X, py = cambio.Y
+                                    n = numero, todo = todo, m = v.Monitor, mw = m.Width, mh = m.Height, x = r.X, y = r.Y, w = r.Width, h = r.Height, ow = ancho, oh = alto, px = cambio.X, py = cambio.Y
                                 })
                             };
                         }
                     }
                     if (reloj.ElapsedMilliseconds >= hasta) return new Editor.Respuesta { Codigo = 204, Extra = extra };
-                    mover.WaitOne(reloj.ElapsedMilliseconds - ultimoCambio < 1500 ? 35 : 120);
+                    if (espera > 0) mover.WaitOne(espera);
                 }
             }
         }
@@ -288,6 +356,7 @@ namespace Botonera
             mapaAhora = Mapa(out bitsAhora);
             mapaAntes = Mapa(out bitsAntes);
             numero++;
+            serieVista = -1;
             borroso = Rectangle.Empty;
         }
 
@@ -299,17 +368,30 @@ namespace Botonera
             return r;
         }
 
-        bool Capturar(Rectangle r)
+        bool Capturar(Rectangle monitor, Rectangle parte)
         {
+            Rectangle r = new Rectangle(monitor.X + parte.X, monitor.Y + parte.Y, parte.Width, parte.Height);
             SelectObject(memoria, mapaAhora);
+            if (!(duplicador.Sirve(monitor) && duplicador.Achicar(parte, bitsAhora, ancho, alto)) && !CopiarLento(r)) return false;
+            Cursor(r);
+            GdiFlush();
+            return true;
+        }
+
+        bool CopiarLento(Rectangle r)
+        {
             IntPtr pantalla = GetDC(IntPtr.Zero);
             try
             {
                 SetStretchBltMode(memoria, 4);
                 SetBrushOrgEx(memoria, 0, 0, IntPtr.Zero);
-                if (!StretchBlt(memoria, 0, 0, ancho, alto, pantalla, r.X, r.Y, r.Width, r.Height, 0x00CC0020)) return false;
+                return StretchBlt(memoria, 0, 0, ancho, alto, pantalla, r.X, r.Y, r.Width, r.Height, 0x00CC0020);
             }
             finally { ReleaseDC(IntPtr.Zero, pantalla); }
+        }
+
+        void Cursor(Rectangle r)
+        {
             CursorInfo c = new CursorInfo { Tamano = Marshal.SizeOf(typeof(CursorInfo)) };
             if (GetCursorInfo(ref c) && c.Estado == 1 && r.Contains(c.X, c.Y))
             {
@@ -321,8 +403,6 @@ namespace Botonera
                     DrawIconEx(memoria, (c.X - r.X) * ancho / r.Width - i.X, (c.Y - r.Y) * alto / r.Height - i.Y, c.Cursor, 0, 0, 0, IntPtr.Zero, 3);
                 }
             }
-            GdiFlush();
-            return true;
         }
 
         /// Rectángulo que encierra lo que cambió, en bloques de 16 como los de JPEG para que no se noten las uniones.
@@ -349,9 +429,9 @@ namespace Botonera
             return memcmp(bitsAhora + en, bitsAntes + en, new UIntPtr((uint)largo)) == 0;
         }
 
-        byte[] Comprimir(Rectangle r, int calidad)
+        byte[] Comprimir(Rectangle r, int calidad, IntPtr bits)
         {
-            using (Bitmap b = new Bitmap(r.Width, r.Height, ancho * 4, PixelFormat.Format32bppRgb, bitsAhora + (r.Y * ancho + r.X) * 4))
+            using (Bitmap b = new Bitmap(r.Width, r.Height, ancho * 4, PixelFormat.Format32bppRgb, bits + (r.Y * ancho + r.X) * 4))
             using (EncoderParameters p = new EncoderParameters(1))
             using (MemoryStream m = new MemoryStream())
             {
@@ -535,6 +615,8 @@ namespace Botonera
         [DllImport("gdi32.dll")] static extern bool SetBrushOrgEx(IntPtr dc, int x, int y, IntPtr antes);
         [DllImport("gdi32.dll")] static extern bool StretchBlt(IntPtr d, int x, int y, int w, int h, IntPtr o, int ox, int oy, int ow, int oh, int modo);
         [DllImport("gdi32.dll")] static extern bool GdiFlush();
+        [DllImport("winmm.dll")] static extern uint timeBeginPeriod(uint ms);
+        [DllImport("winmm.dll")] static extern uint timeEndPeriod(uint ms);
         [DllImport("msvcrt.dll", CallingConvention = CallingConvention.Cdecl)] static extern int memcmp(IntPtr a, IntPtr b, UIntPtr n);
     }
 }

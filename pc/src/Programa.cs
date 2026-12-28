@@ -34,6 +34,7 @@ namespace Botonera
                     return 0;
                 }
                 Secretos secretos = Secretos.Cargar(Path.Combine(Carpeta, "datos"));
+                Escala.Iniciar();
                 Pantalla pantalla = new Pantalla(Path.Combine(Carpeta, "datos", "pantalla.txt"));
                 pantalla.Cambio = estado.Avisar;
                 estado.Pantalla = pantalla;

@@ -47,8 +47,10 @@ window.pantallaPc = (function () {
     $('escribir').hidden = !s.controla;
     teclas(false);
     decir(s.controla ? 'Tocar: clic. Mantener: clic derecho. Mantener y mover: arrastrar. Dos dedos: acercar.' : 'Solo ver. Dos dedos: acercar.', 6000);
+    verTamanos(false);
     entera();
     bucle(s);
+    tamanoElegido();
   }
   function terminar(texto) {
     if (!ses) return;
@@ -59,7 +61,11 @@ window.pantallaPc = (function () {
     document.querySelector('main').style.display = '';
     if (texto) avisar(texto);
   }
-  $('cerrarpc').onclick = () => { pedir('salir', {}).catch(() => {}); terminar(); };
+  $('cerrarpc').onclick = () => {
+    const n = medida.n || 1;
+    pedir('salir', { red: Math.round(medida.red / n), abrir: Math.round(medida.abrir / n), ritmo: medida.ritmo }).catch(() => {});
+    terminar();
+  };
 
   let deja, dicho = '';
   function decir(t, ms) {
@@ -71,36 +77,74 @@ window.pantallaPc = (function () {
   }
 
   // ---------- imagen ----------
-  async function bucle(s) {
-    let n = 0, fallas = 0, tapada = false;
-    while (s === ses) {
-      if (document.hidden) { await esperar(500); continue; }
-      try {
-        const r = await pedir('cuadro?base=' + n);
-        if (s !== ses) return;
-        if (r.status === 410 || r.status === 401) { terminar((await r.json().catch(() => ({}))).error || 'Se cerró la vista.'); return; }
-        const resta = +r.headers.get('X-Resta');
-        if (r.status === 200) {
-          const c = JSON.parse(r.headers.get('X-Cuadro')), b = await createImageBitmap(await r.blob());
+  // Dos pedidos en camino a la vez: mientras se abre una imagen ya viaja la siguiente. Se dibujan en el orden en que la PC las hizo.
+  let medida;
+  function bucle(s) {
+    let serie = 1, ultima = 0, fallas = 0, tapada = false;
+    const listas = new Map(), avisos = [];
+    medida = { red: 0, abrir: 0, n: 0, ritmo: 0, en: 0, desde: 0 };
+    const despertar = () => { avisos.splice(0).forEach(f => f()); };
+    // Algo se perdió: la próxima imagen se pide entera.
+    const deNuevo = vieja => { if (vieja !== serie) return; serie++; ultima = 0; listas.forEach(x => x.b.close()); listas.clear(); despertar(); };
+    function avanzar() {
+      for (let hay = true; hay;) {
+        hay = false;
+        listas.forEach((x, n) => {
+          if (n <= ultima) { x.b.close(); listas.delete(n); } else if (!hay && (x.c.todo || n === ultima + 1)) {
+            listas.delete(n);
+            ultima = n;
+            dibujar(x.c, x.b);
+            const ya = performance.now();
+            if (ya - medida.desde > 1000) { medida.desde = ya; medida.en = 0; }
+            medida.ritmo = Math.max(medida.ritmo, ++medida.en);
+            hay = true;
+          }
+        });
+      }
+      despertar();
+    }
+    async function pedidor() {
+      while (s === ses) {
+        if (document.hidden) { await esperar(500); continue; }
+        const mia = serie;
+        try {
+          const r = await pedir('cuadro?serie=' + mia), t = performance.now();
           if (s !== ses) return;
-          dibujar(c, b);
-          n = c.n;
-        } else if (r.status === 423) {
-          decir((await r.json()).error);
-          tapada = true;
-          n = 0;
-          await esperar(1000);
-        } else if (r.status !== 204) throw new Error(r.status);
-        if (tapada && r.status !== 423) { tapada = false; decir(''); }
-        if (resta <= 30 && !tapada) decir('Se cierra en ' + resta + ' s. Tocar la pantalla para seguir.', 1500);
-        fallas = 0;
-      } catch (x) {
-        if (s !== ses) return;
-        n = 0;
-        if (++fallas > 8) { terminar('Se perdió la conexión con la PC.'); return; }
-        await esperar(700);
+          if (r.status === 410 || r.status === 401) { terminar((await r.json().catch(() => ({}))).error || 'Se cerró la vista.'); return; }
+          const resta = +r.headers.get('X-Resta');
+          if (r.status === 200) {
+            const c = JSON.parse(r.headers.get('X-Cuadro')), cuerpo = await r.blob(), t2 = performance.now(), b = await createImageBitmap(cuerpo);
+            if (s !== ses) { b.close(); return; }
+            medida.red += t2 - t; medida.abrir += performance.now() - t2; medida.n++;
+            if (mia !== serie) { b.close(); continue; }
+            if (tapada) { tapada = false; decir(''); }
+            listas.set(c.n, { c: c, b: b });
+            avanzar();
+            // Si la anterior todavía no llegó, la espera; si no llega, empieza de nuevo.
+            const limite = Date.now() + 3000;
+            while (s === ses && mia === serie && listas.has(c.n)) {
+              if (Date.now() > limite) { deNuevo(mia); break; }
+              await Promise.race([new Promise(f => avisos.push(f)), esperar(500)]);
+            }
+          } else if (r.status === 423) {
+            decir((await r.json()).error);
+            tapada = true;
+            deNuevo(mia);
+            await esperar(1000);
+          } else if (r.status !== 204) throw new Error(r.status);
+          else if (tapada) { tapada = false; decir(''); }
+          if (resta <= 30 && !tapada) decir('Se cierra en ' + resta + ' s. Tocar la pantalla para seguir.', 1500);
+          fallas = 0;
+        } catch (x) {
+          if (s !== ses) return;
+          deNuevo(mia);
+          if (++fallas > 12) { terminar('Se perdió la conexión con la PC.'); return; }
+          await esperar(700);
+        }
       }
     }
+    pedidor();
+    pedidor();
   }
   function dibujar(c, b) {
     if (lienzo.width !== c.ow || lienzo.height !== c.oh) { lienzo.width = c.ow; lienzo.height = c.oh; }
@@ -154,9 +198,45 @@ window.pantallaPc = (function () {
   $('otra').onclick = () => {
     cual = (cual + 1) % ses.monitores.length;
     $('otra').querySelector('span').textContent = 'Monitor ' + (cual + 1);
+    verTamanos(false);
     entera();
+    tamanoElegido();
   };
   new ResizeObserver(() => { if (ses) { if (z < minimo()) z = minimo(); acomodar(); } }).observe(escena);
+
+  // ---------- tamaño de textos e íconos: es la escala de Windows, solo mientras se mira ----------
+  function verTamanos(si) {
+    const m = mon(), l = m.escalas || [];
+    $('tamano').hidden = !ses.controla || l.length < 2;
+    $('tamano').setAttribute('aria-expanded', si);
+    $('tamanos').hidden = !si;
+    if (!si) return;
+    $('tamanos').textContent = '';
+    const p = document.createElement('p');
+    p.textContent = 'Agranda textos e íconos de la PC. Al salir vuelve a como estaba.';
+    $('tamanos').append(p);
+    l.forEach(n => {
+      const b = document.createElement('button');
+      b.textContent = n + ' %';
+      b.setAttribute('aria-pressed', n === m.escala);
+      b.onclick = () => ponerTamano(n);
+      $('tamanos').append(b);
+    });
+  }
+  async function ponerTamano(n) {
+    const s = ses, m = mon(), i = cual;
+    verTamanos(false);
+    if (n === m.escala && n === m.preferida) return;
+    decir('Cambiando el tamaño', 4000);
+    try {
+      const r = await pedir('escala', { monitor: i, escala: n }), d = await r.json();
+      if (s !== ses) return;
+      if (r.ok) { m.escala = m.preferida = d.escala; decir(''); } else decir(d.error, 5000);
+    } catch (x) { if (s === ses) decir('No se pudo cambiar el tamaño. Probar otra vez.', 5000); }
+  }
+  // La última elegida para ese monitor se pone sola.
+  function tamanoElegido() { const m = mon(); if (ses.controla && m.preferida && m.preferida !== m.escala) ponerTamano(m.preferida); }
+  $('tamano').onclick = () => verTamanos($('tamanos').hidden);
 
   // ---------- órdenes: una tanda por vez; de lo que se repite solo viaja lo último ----------
   let cola = [], viaja = false;
@@ -204,8 +284,9 @@ window.pantallaPc = (function () {
     return { d: Math.max(20, Math.hypot(a.x - b.x, a.y - b.y)), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
   }
   escena.addEventListener('pointerdown', ev => {
-    if (!ses) return;
+    if (!ses || ev.target.closest('#tamanos')) return;
     ev.preventDefault();
+    if (!$('tamanos').hidden) { verTamanos(false); return; }
     try { escena.setPointerCapture(ev.pointerId); } catch (x) { /* ya se levantó */ }
     const p = lugar(ev);
     dedos.set(ev.pointerId, p);

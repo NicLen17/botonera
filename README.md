@@ -103,6 +103,8 @@ Viene apagado. Se activa en el editor, en **Usar la PC desde la tablet**: se eli
 
 La columna de la izquierda cambia de monitor, acerca y abre un teclado con Ctrl, Alt, Win y flechas. Con **Ctrl**, **Alt**, **Win** o **Mayús** se toca primero esa tecla y después la otra. El acento va antes de la vocal.
 
+- **Tamaño** agranda textos e íconos de la PC (la escala de Windows, por monitor) mientras se la mira. Se recuerda para la próxima, y al salir el monitor vuelve a como estaba. Si Botonera se corta, lo devuelve al abrir de nuevo.
+- Va tan rápido como pueda la tablet, hasta 60 imágenes por segundo. Al salir, `app\datos\registro.txt` anota a cuántas llegó.
 - Se cierra sola a los 5 minutos sin tocarla, o desde el ícono de Botonera → **Cortar la vista de la tablet**. Mientras está abierta, ese ícono lleva un punto rojo.
 - Con la PC bloqueada, o cuando Windows pide permiso de administrador, no se ve ni se maneja: eso se contesta en la PC. Tampoco responden las ventanas abiertas como administrador, como el Administrador de tareas.
 - No transmite sonido y no está pensada para juegos ni videos.
@@ -145,7 +147,7 @@ Con `argumentos` se le pasan opciones al programa.
 |---|---|---|
 | PC (12 hilos, tablet conectada por wifi) | Menos de 0,3 % de un solo hilo | 50 a 60 MB |
 | PC, con las notificaciones activadas | 1,4 % de un solo hilo | Lo mismo |
-| PC, solo mientras se la mira desde la tablet | Hasta la mitad de un hilo | Lo mismo |
+| PC, solo mientras se la mira desde la tablet | Hasta dos tercios de un hilo | Lo mismo |
 | Tablet (Android 6) | 1 % | 90 MB |
 
 La PC solo toma mediciones mientras hay una tablet mirando. La interfaz no tiene animaciones continuas ni desenfoques en vivo: el vidrio es una segunda imagen ya desenfocada.

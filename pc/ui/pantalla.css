@@ -17,6 +17,13 @@
 #avisopc[hidden] { display: none; }
 #estadopc.centro { bottom: 50%; transform: translate(-50%, 50%); }
 
+#barra button { height: auto; flex: 0 1 72px; min-height: 48px; }
+#tamanos { position: absolute; top: 50%; left: 12px; z-index: 2; width: 300px; padding: 14px; transform: translateY(-50%); display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; border: 1px solid var(--filo); border-radius: 20px; background: var(--panel); }
+#tamanos p { grid-column: 1 / -1; margin: 0 4px 4px; font-size: 15px; line-height: 21px; color: var(--tinta-2); }
+#tamanos button { height: 54px; border: 1px solid var(--filo); border-radius: 14px; font-size: 18px; }
+#tamanos [aria-pressed=true] { border-color: var(--hielo); background: var(--abriendo); }
+#tamanos button:active { background: var(--toque); }
+
 #teclado { grid-area: teclado; display: grid; gap: 5px; padding: 6px; background: var(--panel); border-top: 1px solid var(--filo); }
 #teclado div { display: flex; gap: 5px; }
 #teclado button { flex: 1 1 0; min-width: 0; height: 46px; border-radius: 9px; background: var(--toque); font-size: 19px; }
