@@ -1,0 +1,38 @@
+/* Segunda hoja del panel y tarjeta de permisos. */
+#hojas { position: fixed; left: 50%; bottom: 0; z-index: 1; display: flex; transform: translateX(-50%); }
+#hojas button { width: 44px; height: 26px; display: grid; place-items: center; }
+#hojas i { width: 7px; height: 7px; border-radius: 50%; background: var(--tinta-2); opacity: .55; }
+#hojas [aria-current=true] i { width: 18px; border-radius: 4px; background: var(--hielo); opacity: 1; }
+main, #avisos { transition: transform .22s var(--curva), opacity .22s var(--curva), visibility 0s .22s; }
+#avisos { position: fixed; top: 0; right: 0; bottom: 0; left: 0; padding: var(--margen) var(--margen) 34px; display: flex; flex-direction: column; transform: translateX(100%); visibility: hidden; }
+.en-avisos #avisos { transform: none; visibility: visible; transition-delay: 0s; }
+.en-avisos main { transform: translateX(-60px); opacity: 0; visibility: hidden; }
+#avisos h2 { font-size: 28px; font-weight: 300; line-height: 36px; }
+#listaavisos { flex: 1; min-height: 0; margin-top: 16px; padding: 0; list-style: none; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; display: flex; flex-direction: column; gap: 10px; }
+#listaavisos li { flex: none; padding: 14px 20px; border: 1px solid var(--filo); border-radius: 18px; background: var(--panel); }
+#listaavisos div { display: flex; justify-content: space-between; gap: 20px; font-size: 17px; line-height: 24px; }
+#listaavisos div span { flex: none; font-size: 15px; color: var(--tinta-2); }
+#listaavisos div .permitido { color: var(--hielo); }
+#listaavisos div .rechazado { color: var(--ciruelo); }
+#listaavisos p { margin-top: 2px; font-size: 15px; line-height: 22px; color: var(--tinta-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#sinavisos { margin: auto; max-width: 520px; text-align: center; font-size: 18px; line-height: 28px; color: var(--tinta-2); }
+#listaavisos[hidden], #sinavisos[hidden], #pedido[hidden], #pedido [hidden] { display: none; }
+
+#pedido { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 5; display: grid; place-items: center; padding: 20px; background: var(--velo); }
+.tarjeta { width: 860px; max-width: 100%; max-height: 100%; min-height: 0; display: flex; flex-direction: column; padding: 22px 24px; border: 1px solid var(--filo); border-radius: 24px; background: var(--panel); }
+#pedido.llega .tarjeta { animation: destello .5s 3 alternate; }
+@keyframes destello { from { border-color: var(--filo); box-shadow: 0 0 0 0 var(--ciruelo); } to { border-color: var(--ciruelo); box-shadow: 0 0 0 6px var(--ciruelo); } }
+.tarjeta header { display: flex; justify-content: space-between; align-items: baseline; gap: 20px; }
+.tarjeta h2 { font-size: 24px; font-weight: 400; line-height: 32px; }
+#cuantospedidos { flex: none; color: var(--tinta-2); font-size: 16px; }
+#dondepedido { margin-top: 2px; font-size: 15px; line-height: 22px; color: var(--tinta-2); overflow-wrap: anywhere; }
+#textopedido { flex: 0 1 auto; min-height: 64px; margin: 14px 0; padding: 14px 16px; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; border: 1px solid var(--filo); border-radius: 14px; background: var(--base); font: 16px/24px "Droid Sans Mono", "Cascadia Mono", Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+#notapedido { margin-bottom: 12px; font-size: 15px; line-height: 22px; color: var(--aviso); }
+.tarjeta footer { flex: none; display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 12px; }
+.tarjeta footer button { height: 64px; border: 1px solid var(--filo); border-radius: 20px; font-size: 18px; }
+.tarjeta footer button:active { background: var(--toque); }
+.tarjeta footer button:disabled { opacity: .5; }
+#rechazar { border-color: var(--ciruelo); }
+#permitir { border-color: var(--hielo); background: var(--abriendo); }
+@media (max-width: 560px) { .tarjeta footer { grid-template-columns: 1fr; } .tarjeta footer button { height: 52px; } }
+@media (prefers-reduced-motion: reduce) { main, #avisos { transition: none; } #pedido.llega .tarjeta { animation: none; border-color: var(--ciruelo); } }

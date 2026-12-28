@@ -17,7 +17,7 @@ namespace Botonera
         const int MaxConexiones = 24;
         static readonly Dictionary<string, string> Archivos = new Dictionary<string, string>
         {
-            { "/", "index.html" }, { "/panel.css", "panel.css" }, { "/panel.js", "panel.js" }, { "/pantalla.css", "pantalla.css" }, { "/pantalla.js", "pantalla.js" },
+            { "/", "index.html" }, { "/panel.css", "panel.css" }, { "/panel.js", "panel.js" }, { "/pantalla.css", "pantalla.css" }, { "/pantalla.js", "pantalla.js" }, { "/avisos.css", "avisos.css" }, { "/avisos.js", "avisos.js" },
             { "/fondo.jpg", "fondo.jpg" }, { "/fondo-vidrio.jpg", "fondo-vidrio.jpg" },
             { "/tema.css", "tema.css" }, { "/fondo-claro.jpg", "fondo-claro.jpg" }, { "/fondo-claro-vidrio.jpg", "fondo-claro-vidrio.jpg" }
         };
@@ -27,6 +27,7 @@ namespace Botonera
         readonly Secretos secretos; // null en la vista previa y en el editor, que solo atienden a esta PC
         readonly Editor editor;
         readonly Pantalla pantalla; // solo la tiene el servidor de la tablet
+        public Permisos Permisos;   // ídem
         readonly Dictionary<string, byte[]> iconos = new Dictionary<string, byte[]>();
         int conexiones, porUsb, porWifi;
 
@@ -72,6 +73,8 @@ namespace Botonera
             byte[] b = ip.GetAddressBytes();
             return IPAddress.IsLoopback(ip) || b.Length == 4 && (b[0] == 10 || b[0] == 192 && b[1] == 168 || b[0] == 172 && b[1] >= 16 && b[1] < 32);
         }
+
+        public bool HayTablet { get { return Thread.VolatileRead(ref porUsb) + Thread.VolatileRead(ref porWifi) > 0; } }
 
         public string DescribirConexion()
         {
@@ -207,6 +210,7 @@ namespace Botonera
             {
                 string archivo;
                 if (ruta == "/eventos") { Transmitir(s, usb); return false; }
+                if (ruta == "/avisos" && Permisos != null) { Responder(s, 200, "application/json", Encoding.UTF8.GetBytes(new JavaScriptSerializer { MaxJsonLength = 20000000 }.Serialize(Permisos.Lista()))); return true; }
                 if (ruta == "/botones") { Responder(s, 200, "application/json", ListaBotones()); return true; }
                 if (ruta.StartsWith("/icono/")) { ResponderIcono(s, ruta.Substring(7)); return true; }
                 if (ruta == "/personajes") { Responder(s, 200, "application/json", Encoding.UTF8.GetBytes(new JavaScriptSerializer().Serialize(Personajes.Lista()))); return true; }
@@ -228,6 +232,19 @@ namespace Botonera
                     }
                 }
                 Responder(s, 404, "text/plain", new byte[0]);
+                return true;
+            }
+            if (metodo == "POST" && ruta == "/avisos/responder" && Permisos != null)
+            {
+                byte[] cuerpo = LeerCuerpo(s, h, 512);
+                if (cuerpo == null) return false;
+                if (!MismoOrigen(h)) { Responder(s, 403, "text/plain", new byte[0]); return false; }
+                Dictionary<string, object> d = null;
+                try { d = new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(Encoding.UTF8.GetString(cuerpo)); }
+                catch (ArgumentException) { }
+                catch (InvalidOperationException) { }
+                bool ok = d != null && Permisos.Responder(Configuracion.Texto(d, "id"), Configuracion.Texto(d, "que"));
+                Responder(s, ok ? 204 : 409, "text/plain", new byte[0]);
                 return true;
             }
             if (metodo == "POST" && ruta == "/accion")

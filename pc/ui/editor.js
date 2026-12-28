@@ -96,6 +96,8 @@ function mostrar() {
 
   document.querySelectorAll('[name=modo]').forEach(r => { r.checked = r.value === e.pantalla; });
 
+  document.querySelectorAll('[name=claude]').forEach(r => { r.checked = (r.value === 'si') === e.claude; r.disabled = !e.hayClaude; });
+
   const caras = $('personajes'), firma = e.personajes.join();
   if (caras.dataset.firma !== firma) {
     caras.dataset.firma = firma;
@@ -199,6 +201,13 @@ $('archivo').onchange = async () => {
 document.querySelectorAll('[name=modo]').forEach(r => {
   r.onchange = async () => {
     try { e = await pedir('pantalla', { modo: r.value }); avisar('Guardado.'); } catch (x) { avisar(x.message, true); }
+    mostrar();
+  };
+});
+
+document.querySelectorAll('[name=claude]').forEach(r => {
+  r.onchange = async () => {
+    try { e = await pedir('claude', { activo: r.value }); avisar(e.claude ? 'Activado en Claude Code.' : 'Sacado de Claude Code.'); } catch (x) { avisar(x.message, true); }
     mostrar();
   };
 });

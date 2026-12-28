@@ -15,6 +15,7 @@ namespace Botonera
         [STAThread]
         static int Main(string[] args)
         {
+            if (Array.IndexOf(args, "--permiso") >= 0) return Permisos.Hook();
             Demo = Array.IndexOf(args, "--demo") >= 0;
             bool nueva;
             using (new Mutex(true, Demo ? "Local\\Botonera.Demo" : "Local\\Botonera", out nueva))
@@ -37,6 +38,9 @@ namespace Botonera
                 pantalla.Cambio = estado.Avisar;
                 estado.Pantalla = pantalla;
                 Servidor servidor = new Servidor(config, estado, secretos, null, pantalla);
+                Permisos permisos = new Permisos(delegate { return servidor.HayTablet; }, estado.Avisar);
+                servidor.Permisos = estado.Permisos = permisos;
+                permisos.Iniciar();
                 try { servidor.Iniciar(config.Puerto); }
                 catch (Exception e)
                 {

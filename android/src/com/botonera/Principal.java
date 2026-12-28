@@ -11,6 +11,8 @@ import android.content.IntentFilter;
 import android.content.pm.ResolveInfo;
 import android.graphics.Color;
 import android.graphics.Typeface;
+import android.media.Ringtone;
+import android.media.RingtoneManager;
 import android.net.http.SslCertificate;
 import android.net.http.SslError;
 import android.os.BatteryManager;
@@ -83,6 +85,7 @@ public class Principal extends Activity {
         s.setGeolocationEnabled(false);
         s.setSaveFormData(false);
         s.setTextZoom(100);
+        s.setMediaPlaybackRequiresUserGesture(false);
         web.setWebViewClient(new Cliente());
         web.addJavascriptInterface(new Puente(), "Tablet");
         raiz.addView(web);
@@ -218,6 +221,17 @@ public class Principal extends Activity {
 
         @JavascriptInterface public void perdida() {
             pantalla.post(new Runnable() { @Override public void run() { Principal.this.perdida(); } });
+        }
+
+        /** Suena y vuelve a subir el brillo: hay algo para contestar. */
+        @JavascriptInterface public void avisar() {
+            pantalla.post(new Runnable() {
+                @Override public void run() {
+                    despierta();
+                    Ringtone r = RingtoneManager.getRingtone(Principal.this, RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION));
+                    if (r != null) r.play();
+                }
+            });
         }
 
         @JavascriptInterface public void menu() {

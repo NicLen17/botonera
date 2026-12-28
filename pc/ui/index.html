@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="/tema.css">
 <link rel="stylesheet" href="/panel.css">
 <link rel="stylesheet" href="/pantalla.css">
+<link rel="stylesheet" href="/avisos.css">
 </head>
 <body>
 <main>
@@ -42,6 +43,13 @@
   </section>
 </main>
 
+<section id="avisos" aria-label="Avisos">
+  <h2>Avisos</h2>
+  <ul id="listaavisos" hidden></ul>
+  <p id="sinavisos">Acá quedan los permisos que pidió Claude Code. Cuando pide uno, aparece solo encima del panel.</p>
+</section>
+<nav id="hojas" aria-label="Hojas"><button aria-label="Panel" aria-current="true"><i></i></button><button aria-label="Avisos"><i></i></button></nav>
+
 <div id="menu" role="dialog" aria-modal="true" aria-labelledby="pregunta" hidden>
   <div class="hoja">
     <h2 id="pregunta">¿Qué hacemos con la PC?</h2>
@@ -63,8 +71,18 @@
   <div id="escena"><canvas id="cuadro"></canvas><div id="dedo"></div><p id="estadopc" role="status" hidden></p></div>
   <div id="teclado" hidden></div>
 </div>
+<div id="pedido" role="alertdialog" aria-modal="true" aria-labelledby="titulopedido" aria-describedby="textopedido" hidden>
+  <div class="tarjeta">
+    <header><h2 id="titulopedido"></h2><span id="cuantospedidos"></span></header>
+    <p id="dondepedido"></p>
+    <pre id="textopedido" tabindex="0"></pre>
+    <p id="notapedido">Es demasiado largo para mostrarlo entero. Para permitirlo hay que revisarlo en la PC.</p>
+    <footer><button id="rechazar">Rechazar</button><button id="enlapc">Contestar en la PC</button><button id="permitir">Permitir</button></footer>
+  </div>
+</div>
 <p id="avisopc" role="status" hidden></p>
 <script src="/pantalla.js"></script>
+<script src="/avisos.js"></script>
 <script src="/panel.js"></script>
 </body>
 </html>

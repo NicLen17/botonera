@@ -1,6 +1,6 @@
 # Botonera
 
-Una tablet Android vieja como panel de la PC con Windows: hora, uso y temperatura, volumen, música, programas y energía. También permite ver la pantalla de la PC y manejarla.
+Una tablet Android vieja como panel de la PC con Windows: hora, uso y temperatura, volumen, música, programas y energía. También permite ver la pantalla de la PC, manejarla y contestar los permisos de Claude Code.
 
 ![El panel](docs/panel.png)
 
@@ -71,6 +71,7 @@ La tablet ya tiene la app, así que el paso 2 no hace falta: hacer los pasos 1, 
 | Pasar a la imagen siguiente | Tocarla en la tablet |
 | Salir del panel en la tablet | Mantener el dedo sobre la hora: ajustes de Android u otras apps |
 | Ver o manejar la PC | **Ver PC**, después de [activarlo](#usar-la-pc-desde-la-tablet) |
+| Contestar los permisos de Claude Code | Aparecen solos, después de [activarlo](#permisos-de-claude-code). Los anteriores quedan deslizando hacia la izquierda |
 | Apagar, reiniciar o suspender la PC | **Energía**. Hay 5 segundos para cancelar |
 
 **Pantalla:** a los 2 minutos sin tocarla baja el brillo, y vuelve al tocarla. Enchufada a la corriente no se apaga nunca. Solo se apaga si está sin cargador y pasa 10 minutos sin encontrar la PC.
@@ -106,6 +107,18 @@ La columna de la izquierda cambia de monitor, acerca y abre un teclado con Ctrl,
 - Con la PC bloqueada, o cuando Windows pide permiso de administrador, no se ve ni se maneja: eso se contesta en la PC. Tampoco responden las ventanas abiertas como administrador, como el Administrador de tareas.
 - No transmite sonido y no está pensada para juegos ni videos.
 
+### Permisos de Claude Code
+
+Viene apagado. Se activa en el editor, en **Permisos de Claude Code en la tablet**. Cuando Claude Code pide permiso, el pedido aparece encima del panel con un sonido y un destello, y muestra el comando o el archivo completo. Las opciones son **Permitir**, **Rechazar** y **Contestar en la PC**.
+
+- **Permitir** se habilita después de ver el pedido entero, y vale solo para ese pedido. No hay "permitir todo".
+- Nada se aprueba solo. Sin respuesta en 5 minutos, sin tablet o con Botonera cerrada, Claude Code pregunta en la PC como siempre.
+- En la app de escritorio la pregunta también aparece en la PC y vale lo que se conteste primero.
+- Las preguntas con opciones y los planes se contestan en la PC.
+- Al activarlo se agrega un [hook `PermissionRequest`](https://code.claude.com/docs/en/hooks) a `.claude\settings.json` de tu usuario, y al apagarlo se saca. Lo demás de ese archivo no cambia, y la versión anterior queda en `app\datos\claude-settings-anterior.json`.
+
+Solo funciona con Claude Code (terminal, app de escritorio y extensiones que usen esa configuración), no con los chats de claude.ai.
+
 ### El archivo de configuración
 
 El editor guarda en `app\config.json`, que también se puede cambiar a mano. En `abrir` va cualquiera de estos:
@@ -134,6 +147,7 @@ La PC solo toma mediciones mientras hay una tablet mirando. La interfaz no tiene
 - Todo el tráfico va cifrado (TLS). La tablet acepta únicamente el certificado exacto de tu PC, y la PC rechaza a quien no tenga la clave.
 - Desde el panel, la tablet manda el identificador de un botón, nunca un comando. Solo se abre lo que está en `config.json`.
 - **Ver y controlar** es la excepción: quien tenga la tablet en la mano puede hacer lo mismo que con el mouse y el teclado. Por eso viene apagado y solo se activa en la PC. No pide PIN: si otras personas usan la tablet, conviene dejarlo en **Apagado** o **Solo ver**.
+- Los permisos de Claude Code también se contestan sin PIN: con esa opción activada, quien tenga la tablet puede aprobarlos.
 - El editor atiende únicamente a esta PC, con un pase que cambia en cada arranque. Ni el panel ni la red pueden agregar accesos.
 - La PC atiende solo direcciones de redes privadas; el firewall, solo la red local.
 - `app\` guarda la clave y `android\firma\` la firma de la app. Ninguna se sube a git: no compartirlas.
@@ -145,6 +159,7 @@ La PC solo toma mediciones mientras hay una tablet mirando. La interfaz no tiene
 |---|---|
 | Inicio con Windows | Ícono de Botonera → destildar **Iniciar con Windows** |
 | Firewall | `powershell -ExecutionPolicy Bypass -File pc\regla-wifi.ps1 -Quitar` |
+| Permisos de Claude Code | En el editor, **Apagado**. Hacerlo antes de borrar esta carpeta |
 | Tablet | `app\adb\adb.exe uninstall com.botonera` (vuelve su inicio de siempre) |
 | Todo lo de la PC | Salir desde el ícono y borrar esta carpeta |
 

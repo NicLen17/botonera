@@ -88,6 +88,11 @@ namespace Botonera
                 return Json(Todo());
             }
             if (ruta == "/editor/guardar") return Guardar(d);
+            if (ruta == "/editor/claude")
+            {
+                string error = Gancho.Poner(Configuracion.Texto(d, "activo") == "si");
+                return error == null ? Json(Todo()) : Error(422, error);
+            }
             if (ruta == "/editor/pantalla")
             {
                 string error = pantalla.Configurar(Configuracion.Texto(d, "modo"));
@@ -104,7 +109,7 @@ namespace Botonera
             {
                 tema = config.Tema, medidas = config.Medidas, todas = Configuracion.TodasLasMedidas, botones = l, maximo = MaxBotones,
                 personaje = Personajes.Elegido, personajes = Personajes.Lista(), grafica = Amd.Leer().Nombre,
-                pantalla = pantalla.Modo
+                pantalla = pantalla.Modo, claude = Gancho.Puesto, hayClaude = Gancho.HayClaude
             };
         }
 
