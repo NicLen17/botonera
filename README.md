@@ -1,6 +1,6 @@
 # Botonera
 
-Una tablet Android vieja como panel de la PC con Windows: hora, uso y temperatura, volumen, música, programas y energía. También permite ver la pantalla de la PC, manejarla y contestar los permisos de Claude Code.
+Una tablet Android vieja como panel de la PC con Windows: hora, uso y temperatura, volumen, música, programas y energía. También permite ver la pantalla de la PC, manejarla, contestar los permisos de Claude Code y recibir las notificaciones de Windows.
 
 ![El panel](docs/panel.png)
 
@@ -119,6 +119,14 @@ Viene apagado. Se activa en el editor, en **Permisos de Claude Code en la tablet
 
 Solo funciona con Claude Code (terminal, app de escritorio y extensiones que usen esa configuración), no con los chats de claude.ai.
 
+### Notificaciones de Windows
+
+Viene apagado. Se activa en el editor, en **Notificaciones de Windows en la tablet**. Si Windows no lo permite, primero hay que habilitar el acceso en Configuración → Privacidad y seguridad → Notificaciones.
+
+- Cada aviso nuevo aparece arriba del panel con un sonido, y todos quedan en la segunda hoja, a la que se llega deslizando hacia la izquierda.
+- Se ve qué aplicación avisó. El contenido se pide a la PC recién al tocar el aviso, y no se guarda en ningún lado.
+- Muestra los avisos que siguen en el centro de notificaciones de Windows. Desde la tablet no se responden ni se borran.
+
 ### El archivo de configuración
 
 El editor guarda en `app\config.json`, que también se puede cambiar a mano. En `abrir` va cualquiera de estos:
@@ -136,6 +144,7 @@ Con `argumentos` se le pasan opciones al programa.
 | | Procesador | Memoria |
 |---|---|---|
 | PC (12 hilos, tablet conectada por wifi) | Menos de 0,3 % de un solo hilo | 50 a 60 MB |
+| PC, con las notificaciones activadas | 1,4 % de un solo hilo | Lo mismo |
 | PC, solo mientras se la mira desde la tablet | Hasta la mitad de un hilo | Lo mismo |
 | Tablet (Android 6) | 1 % | 90 MB |
 
@@ -148,6 +157,7 @@ La PC solo toma mediciones mientras hay una tablet mirando. La interfaz no tiene
 - Desde el panel, la tablet manda el identificador de un botón, nunca un comando. Solo se abre lo que está en `config.json`.
 - **Ver y controlar** es la excepción: quien tenga la tablet en la mano puede hacer lo mismo que con el mouse y el teclado. Por eso viene apagado y solo se activa en la PC. No pide PIN: si otras personas usan la tablet, conviene dejarlo en **Apagado** o **Solo ver**.
 - Los permisos de Claude Code también se contestan sin PIN: con esa opción activada, quien tenga la tablet puede aprobarlos.
+- Las notificaciones se pueden leer desde la tablet sin PIN mientras estén activadas.
 - El editor atiende únicamente a esta PC, con un pase que cambia en cada arranque. Ni el panel ni la red pueden agregar accesos.
 - La PC atiende solo direcciones de redes privadas; el firewall, solo la red local.
 - `app\` guarda la clave y `android\firma\` la firma de la app. Ninguna se sube a git: no compartirlas.

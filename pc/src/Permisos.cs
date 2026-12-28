@@ -226,7 +226,7 @@ namespace Botonera
                 foreach (Pedido p in pendientes)
                     if (p.Resultado == "" && (p.Recibido = true)) a.Add(new { id = p.Id, titulo = p.Titulo, proyecto = p.Proyecto, carpeta = p.Detalle, texto = p.Texto, completo = p.Completo, resta = (int)(p.Vence - ya).TotalSeconds });
                 foreach (Pedido p in anteriores)
-                    b.Add(new { titulo = p.Titulo, proyecto = p.Proyecto, texto = p.Texto.Length > 160 ? p.Texto.Substring(0, 160) + "…" : p.Texto, resultado = p.Resultado, hace = (int)(ya - p.Llego).TotalMinutes });
+                    b.Add(new { titulo = p.Titulo, proyecto = p.Proyecto, texto = p.Texto.Length > 160 ? p.Texto.Substring(0, 160) + "…" : p.Texto, resultado = p.Resultado, hace = (int)(ya - p.Llego).TotalSeconds });
                 return new { pendientes = a, anteriores = b };
             }
         }

@@ -46,7 +46,7 @@
 <section id="avisos" aria-label="Avisos">
   <h2>Avisos</h2>
   <ul id="listaavisos" hidden></ul>
-  <p id="sinavisos">Acá quedan los permisos que pidió Claude Code. Cuando pide uno, aparece solo encima del panel.</p>
+  <p id="sinavisos">No hay avisos. Acá aparecen las notificaciones de Windows y los permisos que pidió Claude Code, si están activados en el editor de la PC.</p>
 </section>
 <nav id="hojas" aria-label="Hojas"><button aria-label="Panel" aria-current="true"><i></i></button><button aria-label="Avisos"><i></i></button></nav>
 
@@ -71,6 +71,7 @@
   <div id="escena"><canvas id="cuadro"></canvas><div id="dedo"></div><p id="estadopc" role="status" hidden></p></div>
   <div id="teclado" hidden></div>
 </div>
+<button id="tira" aria-live="polite" hidden><strong></strong><span></span></button>
 <div id="pedido" role="alertdialog" aria-modal="true" aria-labelledby="titulopedido" aria-describedby="textopedido" hidden>
   <div class="tarjeta">
     <header><h2 id="titulopedido"></h2><span id="cuantospedidos"></span></header>

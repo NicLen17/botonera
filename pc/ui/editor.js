@@ -97,6 +97,7 @@ function mostrar() {
   document.querySelectorAll('[name=modo]').forEach(r => { r.checked = r.value === e.pantalla; });
 
   document.querySelectorAll('[name=claude]').forEach(r => { r.checked = (r.value === 'si') === e.claude; r.disabled = !e.hayClaude; });
+  document.querySelectorAll('[name=notificaciones]').forEach(r => { r.checked = (r.value === 'si') === e.notificaciones; });
 
   const caras = $('personajes'), firma = e.personajes.join();
   if (caras.dataset.firma !== firma) {
@@ -208,6 +209,13 @@ document.querySelectorAll('[name=modo]').forEach(r => {
 document.querySelectorAll('[name=claude]').forEach(r => {
   r.onchange = async () => {
     try { e = await pedir('claude', { activo: r.value }); avisar(e.claude ? 'Activado en Claude Code.' : 'Sacado de Claude Code.'); } catch (x) { avisar(x.message, true); }
+    mostrar();
+  };
+});
+
+document.querySelectorAll('[name=notificaciones]').forEach(r => {
+  r.onchange = async () => {
+    try { e = await pedir('notificaciones', { activo: r.value }); avisar(e.notificaciones ? 'Las notificaciones llegan a la tablet.' : 'Las notificaciones ya no llegan a la tablet.'); } catch (x) { avisar(x.message, true); }
     mostrar();
   };
 });

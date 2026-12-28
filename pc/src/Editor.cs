@@ -93,6 +93,11 @@ namespace Botonera
                 string error = Gancho.Poner(Configuracion.Texto(d, "activo") == "si");
                 return error == null ? Json(Todo()) : Error(422, error);
             }
+            if (ruta == "/editor/notificaciones")
+            {
+                string error = estado.Notificaciones.Configurar(Configuracion.Texto(d, "activo") == "si");
+                return error == null ? Json(Todo()) : Error(422, error);
+            }
             if (ruta == "/editor/pantalla")
             {
                 string error = pantalla.Configurar(Configuracion.Texto(d, "modo"));
@@ -109,7 +114,7 @@ namespace Botonera
             {
                 tema = config.Tema, medidas = config.Medidas, todas = Configuracion.TodasLasMedidas, botones = l, maximo = MaxBotones,
                 personaje = Personajes.Elegido, personajes = Personajes.Lista(), grafica = Amd.Leer().Nombre,
-                pantalla = pantalla.Modo, claude = Gancho.Puesto, hayClaude = Gancho.HayClaude
+                pantalla = pantalla.Modo, claude = Gancho.Puesto, hayClaude = Gancho.HayClaude, notificaciones = estado.Notificaciones.Activas
             };
         }
 

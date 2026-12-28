@@ -41,6 +41,8 @@ namespace Botonera
                 Permisos permisos = new Permisos(delegate { return servidor.HayTablet; }, estado.Avisar);
                 servidor.Permisos = estado.Permisos = permisos;
                 permisos.Iniciar();
+                Notificaciones notificaciones = new Notificaciones(Path.Combine(Carpeta, "datos", "notificaciones.txt"), delegate { return servidor.HayTablet; }, estado.Avisar);
+                servidor.Notificaciones = estado.Notificaciones = notificaciones;
                 try { servidor.Iniciar(config.Puerto); }
                 catch (Exception e)
                 {

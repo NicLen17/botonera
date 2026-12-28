@@ -28,6 +28,7 @@ namespace Botonera
         readonly Editor editor;
         readonly Pantalla pantalla; // solo la tiene el servidor de la tablet
         public Permisos Permisos;   // ídem
+        public Notificaciones Notificaciones;
         readonly Dictionary<string, byte[]> iconos = new Dictionary<string, byte[]>();
         int conexiones, porUsb, porWifi;
 
@@ -216,7 +217,13 @@ namespace Botonera
             {
                 string archivo;
                 if (ruta == "/eventos") { Transmitir(s, usb); return false; }
-                if (ruta == "/avisos" && Permisos != null) { Responder(s, 200, "application/json", Encoding.UTF8.GetBytes(new JavaScriptSerializer { MaxJsonLength = 20000000 }.Serialize(Permisos.Lista()))); return true; }
+                if (ruta == "/avisos" && Permisos != null) { Responder(s, 200, "application/json", Encoding.UTF8.GetBytes(new JavaScriptSerializer { MaxJsonLength = 20000000 }.Serialize(new { permisos = Permisos.Lista(), notificaciones = Notificaciones.Lista() }))); return true; }
+                if (ruta.StartsWith("/avisos/ver/") && Notificaciones != null)
+                {
+                    object a = Notificaciones.Ver(ruta.Substring(12));
+                    Responder(s, a == null ? 404 : 200, "application/json", a == null ? new byte[0] : Encoding.UTF8.GetBytes(new JavaScriptSerializer().Serialize(a)));
+                    return true;
+                }
                 if (ruta == "/botones") { Responder(s, 200, "application/json", ListaBotones()); return true; }
                 if (ruta.StartsWith("/icono/")) { ResponderIcono(s, ruta.Substring(7)); return true; }
                 if (ruta == "/personajes") { Responder(s, 200, "application/json", Encoding.UTF8.GetBytes(new JavaScriptSerializer().Serialize(Personajes.Lista()))); return true; }

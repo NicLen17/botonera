@@ -22,6 +22,7 @@ namespace Botonera
         int mirando;
         public Pantalla Pantalla; // null en la vista previa
         public Permisos Permisos;
+        public Notificaciones Notificaciones;
 
         public Estado(Configuracion config)
         {
@@ -80,7 +81,7 @@ namespace Botonera
             d["tema"] = config.Tema;
             d["medidas"] = config.Medidas;
             d["pantalla"] = Pantalla == null ? "no" : Pantalla.Modo;
-            d["avisos"] = Permisos == null ? 0 : Permisos.Cambios;
+            d["avisos"] = Permisos == null || Notificaciones == null ? "" : Permisos.Cambios + "." + Notificaciones.Cambios;
             d["v"] = config.Version;
             d["ui"] = VersionInterfaz();
             return d;

@@ -15,6 +15,14 @@ main, #avisos { transition: transform .22s var(--curva), opacity .22s var(--curv
 #listaavisos div .permitido { color: var(--hielo); }
 #listaavisos div .rechazado { color: var(--ciruelo); }
 #listaavisos p { margin-top: 2px; font-size: 15px; line-height: 22px; color: var(--tinta-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#listaavisos strong, #tira strong { font-weight: 400; }
+#listaavisos .aviso:active { background: var(--toque); }
+#listaavisos .abierto p { white-space: pre-wrap; overflow-wrap: anywhere; color: var(--tinta); }
+#tira { position: fixed; top: 14px; left: 50%; z-index: 4; width: 620px; max-width: calc(100% - 28px); padding: 14px 22px; transform: translateX(-50%); border: 1px solid var(--hielo); border-radius: 20px; background: var(--panel); text-align: left; }
+#tira[hidden] { display: none; }
+#tira strong { display: block; font-size: 19px; line-height: 26px; }
+#tira span { display: block; max-height: 220px; overflow: hidden; font-size: 16px; line-height: 24px; color: var(--tinta-2); white-space: pre-wrap; overflow-wrap: anywhere; }
+#tira.llega { animation: destello .5s 3 alternate; }
 #sinavisos { margin: auto; max-width: 520px; text-align: center; font-size: 18px; line-height: 28px; color: var(--tinta-2); }
 #listaavisos[hidden], #sinavisos[hidden], #pedido[hidden], #pedido [hidden] { display: none; }
 
@@ -35,4 +43,4 @@ main, #avisos { transition: transform .22s var(--curva), opacity .22s var(--curv
 #rechazar { border-color: var(--ciruelo); }
 #permitir { border-color: var(--hielo); background: var(--abriendo); }
 @media (max-width: 560px) { .tarjeta footer { grid-template-columns: 1fr; } .tarjeta footer button { height: 52px; } }
-@media (prefers-reduced-motion: reduce) { main, #avisos { transition: none; } #pedido.llega .tarjeta { animation: none; border-color: var(--ciruelo); } }
+@media (prefers-reduced-motion: reduce) { main, #avisos { transition: none; } #pedido.llega .tarjeta { animation: none; border-color: var(--ciruelo); } #tira.llega { animation: none; } }

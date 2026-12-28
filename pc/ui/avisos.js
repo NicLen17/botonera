@@ -4,13 +4,14 @@ window.avisos = (function () {
   const $ = id => document.getElementById(id);
   const tablet = window.Tablet || null;
   const RESULTADO = { permitido: 'Permitido', rechazado: 'Rechazado', pc: 'Se contestó en la PC', vencido: 'Sin respuesta' };
-  let version, lista = { pendientes: [], anteriores: [] }, mostrado = '', armado = false, enviando = false, sono = new Set();
+  let version, lista = { pendientes: [], anteriores: [], notificaciones: [] }, mostrado = '', armado = false, enviando = false, sono = new Set();
 
   // ---------- hojas ----------
-  let hoja = 0;
   function ir(n) {
-    hoja = n;
     document.body.classList.toggle('en-avisos', n === 1);
+    if (n === 1) $('tira').hidden = true;
+    abiertas.clear(); // al salir, los mensajes vuelven a quedar ocultos
+    pintarLista();
     [...$('hojas').children].forEach((b, i) => b.setAttribute('aria-current', i === n));
   }
   [...$('hojas').children].forEach((b, i) => { b.onclick = () => ir(i); });
@@ -120,35 +121,90 @@ window.avisos = (function () {
   $('rechazar').onclick = () => responder('rechazado');
   $('enlapc').onclick = () => responder('pc');
 
+  // ---------- notificaciones de Windows ----------
+  const CLAVE = n => n.id + '/' + n.app;
+  let abiertas = new Map(), vistas = new Set(), quitar;
+  // El contenido se pide a la PC recién cuando se toca.
+  const contenido = n => fetch('/avisos/ver/' + n.id, { credentials: 'same-origin' })
+    .then(r => r.ok ? r.json() : { titulo: '', texto: 'Ese aviso ya no está en la PC.' })
+    .then(d => [d.titulo, d.texto].filter(Boolean).join('\n') || 'El aviso no tiene texto.')
+    .catch(() => 'No se pudo leer. Probar otra vez.');
+  function esconderTira(ms) { clearTimeout(quitar); quitar = setTimeout(() => { $('tira').hidden = true; }, ms); }
+  function anunciar() {
+    const nuevas = lista.notificaciones.filter(n => !vistas.has(CLAVE(n)) && n.hace < 60);
+    vistas = new Set(lista.notificaciones.map(CLAVE));
+    if (!nuevas.length || lista.pendientes.length) return; // un permiso pendiente ya está sonando
+    const n = nuevas[0], t = $('tira'), [app, texto] = t.children;
+    app.textContent = nuevas.length > 1 ? nuevas.length + ' avisos nuevos' : n.app;
+    texto.textContent = nuevas.length > 1 ? 'Tocar para verlos' : 'Tocar para ver el contenido';
+    t.onclick = async () => {
+      if (nuevas.length > 1) { t.hidden = true; ir(1); return; }
+      t.onclick = () => { t.hidden = true; };
+      texto.textContent = await contenido(n);
+      esconderTira(15000);
+    };
+    t.hidden = false;
+    t.classList.remove('llega');
+    void t.offsetWidth;
+    t.classList.add('llega');
+    sonar();
+    esconderTira(8000);
+  }
+
+  const HACE = s => s < 60 ? 'recién' : s < 3600 ? 'hace ' + Math.floor(s / 60) + ' min' : s < 86400 ? 'hace ' + Math.floor(s / 3600) + ' h' : 'hace ' + Math.floor(s / 86400) + ' d';
+  function fila(titulo, estado, clase, texto) {
+    const li = document.createElement('li'), d = document.createElement('div'), t = document.createElement('strong'), r = document.createElement('span'), p = document.createElement('p');
+    t.textContent = titulo;
+    r.textContent = estado;
+    r.className = clase;
+    p.textContent = texto;
+    d.append(t, r);
+    li.append(d, p);
+    return li;
+  }
   function pintarLista() {
-    const l = lista.anteriores;
-    $('listaavisos').hidden = !l.length;
-    $('sinavisos').hidden = !!l.length;
+    const todo = lista.anteriores.map(a => ({ hace: a.hace, li: () => fila(a.titulo + (a.proyecto ? ', en ' + a.proyecto : ''), RESULTADO[a.resultado] + ', ' + HACE(a.hace), a.resultado, a.texto.replace(/\s+/g, ' ')) }))
+      .concat(lista.notificaciones.map(n => ({ hace: n.hace, li: () => {
+        const k = CLAVE(n), li = fila(n.app, HACE(n.hace), '', abiertas.get(k) || 'Tocar para ver el contenido'), p = li.lastChild;
+        li.className = abiertas.has(k) ? 'aviso abierto' : 'aviso';
+        li.tabIndex = 0;
+        li.setAttribute('role', 'button');
+        li.onclick = async () => {
+          if (abiertas.delete(k)) { li.className = 'aviso'; p.textContent = 'Tocar para ver el contenido'; return; }
+          abiertas.set(k, 'Leyendo…');
+          p.textContent = 'Leyendo…';
+          const t = await contenido(n);
+          if (!abiertas.has(k)) return;
+          abiertas.set(k, t);
+          li.className = 'aviso abierto';
+          p.textContent = t;
+        };
+        li.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); li.click(); } };
+        return li;
+      } })));
+    todo.sort((a, b) => a.hace - b.hace);
+    const claves = new Set(lista.notificaciones.map(CLAVE));
+    abiertas.forEach((v, k) => { if (!claves.has(k)) abiertas.delete(k); });
+    $('listaavisos').hidden = !todo.length;
+    $('sinavisos').hidden = !!todo.length;
+    const donde = $('listaavisos').scrollTop;
     $('listaavisos').textContent = '';
-    l.forEach(a => {
-      const li = document.createElement('li'), d = document.createElement('div'), t = document.createElement('strong'), r = document.createElement('span'), p = document.createElement('p');
-      t.style.fontWeight = 400;
-      t.textContent = a.titulo + (a.proyecto ? ', en ' + a.proyecto : '');
-      r.className = a.resultado;
-      r.textContent = RESULTADO[a.resultado] + (a.hace < 1 ? ', recién' : a.hace < 60 ? ', hace ' + a.hace + ' min' : ', hace ' + Math.floor(a.hace / 60) + ' h');
-      p.textContent = a.texto.replace(/\s+/g, ' ');
-      d.append(t, r);
-      li.append(d, p);
-      $('listaavisos').append(li);
-    });
+    todo.forEach(x => $('listaavisos').append(x.li()));
+    $('listaavisos').scrollTop = donde;
   }
 
   return {
     // Llega con los datos de la PC; solo se piden los avisos si cambió algo.
     cambio(v) {
-      if (v === undefined || v === version) return;
+      if (!v || v === version) return;
       version = v;
       fetch('/avisos', { credentials: 'same-origin' }).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(d => {
         if (version !== v) return;
         const vistos = new Set(lista.pendientes.filter(p => p.visto).map(p => p.id));
-        d.pendientes.forEach(p => { p.visto = vistos.has(p.id); });
-        lista = d;
+        d.permisos.pendientes.forEach(p => { p.visto = vistos.has(p.id); });
+        lista = { pendientes: d.permisos.pendientes, anteriores: d.permisos.anteriores, notificaciones: d.notificaciones };
         pintarPedido();
+        anunciar();
         pintarLista();
       }).catch(() => { if (version === v) version = null; });
     },
