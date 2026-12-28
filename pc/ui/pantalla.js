@@ -20,10 +20,12 @@ window.pantallaPc = (function () {
     clearTimeout(borra);
     $('avisopc').textContent = t;
     $('avisopc').hidden = !t;
-    if (t) borra = setTimeout(() => avisar(''), 5000);
+    if (t) borra = setTimeout(() => avisar(''), Math.max(5000, t.length * 75));
   }
+  let apagado = true;
   $('verpc').onclick = async () => {
     if (abriendo) return;
+    if (apagado) { avisar('Ver la PC está apagado. Para activarlo, abrir Botonera en la PC y elegir "Ver y controlar" en "Usar la PC desde la tablet".'); return; }
     abriendo = true;
     avisar('Abriendo la pantalla de la PC');
     try {
@@ -366,13 +368,8 @@ window.pantallaPc = (function () {
   $('escribir').onclick = () => teclas($('teclado').hidden);
 
   return {
-    // La PC avisa si está permitido; el botón aparece solo entonces.
-    modo(m) {
-      const no = !m || m === 'no';
-      if ($('verpc').hidden === no) return;
-      $('verpc').hidden = no;
-      pintar();
-    },
+    // La PC avisa si está permitido; si no, el botón explica cómo activarlo.
+    modo(m) { apagado = !m || m === 'no'; },
     cortar() { terminar(); }
   };
 })();

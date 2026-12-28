@@ -70,9 +70,9 @@ La tablet ya tiene la app, así que el paso 2 no hace falta: hacer los pasos 1, 
 | Cambiar accesos, medidas, imagen o tema | Desde la PC, con el [editor](#editor) |
 | Pasar a la imagen siguiente | Tocarla en la tablet |
 | Salir del panel en la tablet | Mantener el dedo sobre la hora: ajustes de Android u otras apps |
-| Ver o manejar la PC | **Ver PC**, después de [activarlo](#usar-la-pc-desde-la-tablet) |
+| Ver o manejar la PC | El ícono del monitor, después de [activarlo](#usar-la-pc-desde-la-tablet) |
 | Contestar los permisos de Claude Code | Aparecen solos, después de [activarlo](#permisos-de-claude-code). Los anteriores quedan deslizando hacia la izquierda |
-| Apagar, reiniciar o suspender la PC | **Energía**. Hay 5 segundos para cancelar |
+| Apagar, reiniciar o suspender la PC | El ícono de encendido. Hay 5 segundos para cancelar |
 
 **Pantalla:** a los 2 minutos sin tocarla baja el brillo, y vuelve al tocarla. Enchufada a la corriente no se apaga nunca. Solo se apaga si está sin cargador y pasa 10 minutos sin encontrar la PC.
 
@@ -91,7 +91,7 @@ Se abre con doble clic en el ícono de Botonera junto al reloj. Con clic derecho
 
 ### Usar la PC desde la tablet
 
-Viene apagado. Se activa en el editor, en **Usar la PC desde la tablet**: se elige **Solo ver** o **Ver y controlar**. En la tablet aparece el botón **Ver PC**.
+Viene apagado. Se activa en el editor, en **Usar la PC desde la tablet**: se elige **Solo ver** o **Ver y controlar**. En la tablet se abre con el ícono del monitor, debajo de la hora.
 
 | En la tablet | En la PC |
 |---|---|
