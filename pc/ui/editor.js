@@ -94,6 +94,8 @@ function mostrar() {
     guardar({ medidas: nuevas.filter(m => e.medidas.includes(m)) });
   });
 
+  document.querySelectorAll('[name=modo]').forEach(r => { r.checked = r.value === e.pantalla; });
+
   const caras = $('personajes'), firma = e.personajes.join();
   if (caras.dataset.firma !== firma) {
     caras.dataset.firma = firma;
@@ -192,6 +194,14 @@ $('archivo').onchange = async () => {
   } catch (x) { avisar(x.message, true); }
   $('subir').disabled = false;
 };
+
+// ---------- usar la PC desde la tablet ----------
+document.querySelectorAll('[name=modo]').forEach(r => {
+  r.onchange = async () => {
+    try { e = await pedir('pantalla', { modo: r.value }); avisar('Guardado.'); } catch (x) { avisar(x.message, true); }
+    mostrar();
+  };
+});
 
 // ---------- agregar accesos ----------
 let programas;

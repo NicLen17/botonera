@@ -19,6 +19,7 @@ namespace Botonera
         public readonly string Pase;
         readonly Configuracion config;
         readonly Estado estado;
+        readonly Pantalla pantalla;
         readonly object candado = new object();
         readonly Dictionary<int, byte[]> iconos = new Dictionary<int, byte[]>();
         List<Boton> programas;
@@ -29,11 +30,12 @@ namespace Botonera
             public int Codigo = 200;
             public string Tipo = "application/json";
             public byte[] Cuerpo = new byte[0];
+            public string Extra = ""; // más cabeceras
         }
 
-        public Editor(Configuracion config, Estado estado)
+        public Editor(Configuracion config, Estado estado, Pantalla pantalla)
         {
-            this.config = config; this.estado = estado;
+            this.config = config; this.estado = estado; this.pantalla = pantalla;
             byte[] azar = new byte[32];
             using (RandomNumberGenerator r = RandomNumberGenerator.Create()) r.GetBytes(azar);
             Pase = Secretos.Hex(azar);
@@ -43,7 +45,7 @@ namespace Botonera
         {
             try
             {
-                lock (candado) if (puerto == 0) puerto = new Servidor(config, estado, null, this).Iniciar(0);
+                lock (candado) if (puerto == 0) puerto = new Servidor(config, estado, null, this, null).Iniciar(0);
                 string url = "http://127.0.0.1:" + puerto + "/entrar?p=" + Pase;
                 string edge = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), @"Microsoft\Edge\Application\msedge.exe");
                 // Edge en modo aplicación da una ventana propia, sin pestañas ni barra de direcciones.
@@ -86,6 +88,11 @@ namespace Botonera
                 return Json(Todo());
             }
             if (ruta == "/editor/guardar") return Guardar(d);
+            if (ruta == "/editor/pantalla")
+            {
+                string error = pantalla.Configurar(Configuracion.Texto(d, "modo"));
+                return error == null ? Json(Todo()) : Error(422, error);
+            }
             return Error(404, "");
         }
 
@@ -96,7 +103,8 @@ namespace Botonera
             return new
             {
                 tema = config.Tema, medidas = config.Medidas, todas = Configuracion.TodasLasMedidas, botones = l, maximo = MaxBotones,
-                personaje = Personajes.Elegido, personajes = Personajes.Lista(), grafica = Amd.Leer().Nombre
+                personaje = Personajes.Elegido, personajes = Personajes.Lista(), grafica = Amd.Leer().Nombre,
+                pantalla = pantalla.Modo
             };
         }
 

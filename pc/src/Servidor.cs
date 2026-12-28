@@ -17,7 +17,7 @@ namespace Botonera
         const int MaxConexiones = 24;
         static readonly Dictionary<string, string> Archivos = new Dictionary<string, string>
         {
-            { "/", "index.html" }, { "/panel.css", "panel.css" }, { "/panel.js", "panel.js" },
+            { "/", "index.html" }, { "/panel.css", "panel.css" }, { "/panel.js", "panel.js" }, { "/pantalla.css", "pantalla.css" }, { "/pantalla.js", "pantalla.js" },
             { "/fondo.jpg", "fondo.jpg" }, { "/fondo-vidrio.jpg", "fondo-vidrio.jpg" },
             { "/tema.css", "tema.css" }, { "/fondo-claro.jpg", "fondo-claro.jpg" }, { "/fondo-claro-vidrio.jpg", "fondo-claro-vidrio.jpg" }
         };
@@ -26,12 +26,13 @@ namespace Botonera
         readonly Estado estado;
         readonly Secretos secretos; // null en la vista previa y en el editor, que solo atienden a esta PC
         readonly Editor editor;
+        readonly Pantalla pantalla; // solo la tiene el servidor de la tablet
         readonly Dictionary<string, byte[]> iconos = new Dictionary<string, byte[]>();
         int conexiones, porUsb, porWifi;
 
-        public Servidor(Configuracion config, Estado estado, Secretos secretos, Editor editor)
+        public Servidor(Configuracion config, Estado estado, Secretos secretos, Editor editor, Pantalla pantalla)
         {
-            this.config = config; this.estado = estado; this.secretos = secretos; this.editor = editor;
+            this.config = config; this.estado = estado; this.secretos = secretos; this.editor = editor; this.pantalla = pantalla;
         }
 
         /// Con puerto 0, Windows elige uno libre. Devuelve el que quedó.
@@ -185,6 +186,21 @@ namespace Botonera
                 else if (metodo != "GET") { Responder(s, 405, "text/plain", new byte[0]); return false; }
                 Editor.Respuesta r = editor.Atender(metodo, ruta, datos);
                 Responder(s, r.Codigo, r.Tipo, r.Cuerpo);
+                return true;
+            }
+            if (pantalla != null && ruta.StartsWith("/pantalla/"))
+            {
+                byte[] datos = new byte[0];
+                if (metodo == "POST")
+                {
+                    if (!MismoOrigen(h)) { Responder(s, 403, "text/plain", new byte[0]); return false; }
+                    datos = LeerCuerpo(s, h, 8192);
+                    if (datos == null) { Responder(s, 413, "text/plain", new byte[0]); return false; }
+                }
+                string sesion;
+                h.TryGetValue("X-Sesion", out sesion);
+                Editor.Respuesta r = pantalla.Atender(metodo, ruta, consulta, datos, sesion);
+                Responder(s, r.Codigo, r.Tipo, r.Cuerpo, r.Extra);
                 return true;
             }
             if (metodo == "GET")

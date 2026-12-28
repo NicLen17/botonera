@@ -1,6 +1,6 @@
 # Botonera
 
-Una tablet Android vieja como panel de la PC con Windows: hora, uso y temperatura, volumen, música, programas y energía.
+Una tablet Android vieja como panel de la PC con Windows: hora, uso y temperatura, volumen, música, programas y energía. También permite ver la pantalla de la PC y manejarla.
 
 ![El panel](docs/panel.png)
 
@@ -70,6 +70,7 @@ La tablet ya tiene la app, así que el paso 2 no hace falta: hacer los pasos 1, 
 | Cambiar accesos, medidas, imagen o tema | Desde la PC, con el [editor](#editor) |
 | Pasar a la imagen siguiente | Tocarla en la tablet |
 | Salir del panel en la tablet | Mantener el dedo sobre la hora: ajustes de Android u otras apps |
+| Ver o manejar la PC | **Ver PC**, después de [activarlo](#usar-la-pc-desde-la-tablet) |
 | Apagar, reiniciar o suspender la PC | **Energía**. Hay 5 segundos para cancelar |
 
 **Pantalla:** a los 2 minutos sin tocarla baja el brillo, y vuelve al tocarla. Enchufada a la corriente no se apaga nunca. Solo se apaga si está sin cargador y pasa 10 minutos sin encontrar la PC.
@@ -86,6 +87,24 @@ Se abre con doble clic en el ícono de Botonera junto al reloj. Con clic derecho
 - **Medidas:** elegir cuáles se ven y en qué orden.
 - **Imagen:** elegir una, ninguna o agregar una propia. Conviene que tenga fondo transparente.
 - **Tema:** oscuro o claro.
+
+### Usar la PC desde la tablet
+
+Viene apagado. Se activa en el editor, en **Usar la PC desde la tablet**: se elige **Solo ver** o **Ver y controlar**. En la tablet aparece el botón **Ver PC**.
+
+| En la tablet | En la PC |
+|---|---|
+| Tocar | Clic (dos veces: doble clic) |
+| Mantener y soltar | Clic derecho |
+| Mantener y mover | Arrastrar |
+| Deslizar | Rueda del mouse |
+| Dos dedos | Acercar y recorrer la imagen |
+
+La columna de la izquierda cambia de monitor, acerca y abre un teclado con Ctrl, Alt, Win y flechas. Con **Ctrl**, **Alt**, **Win** o **Mayús** se toca primero esa tecla y después la otra. El acento va antes de la vocal.
+
+- Se cierra sola a los 5 minutos sin tocarla, o desde el ícono de Botonera → **Cortar la vista de la tablet**. Mientras está abierta, ese ícono lleva un punto rojo.
+- Con la PC bloqueada, o cuando Windows pide permiso de administrador, no se ve ni se maneja: eso se contesta en la PC. Tampoco responden las ventanas abiertas como administrador, como el Administrador de tareas.
+- No transmite sonido y no está pensada para juegos ni videos.
 
 ### El archivo de configuración
 
@@ -104,6 +123,7 @@ Con `argumentos` se le pasan opciones al programa.
 | | Procesador | Memoria |
 |---|---|---|
 | PC (12 hilos, tablet conectada por wifi) | Menos de 0,3 % de un solo hilo | 50 a 60 MB |
+| PC, solo mientras se la mira desde la tablet | Hasta la mitad de un hilo | Lo mismo |
 | Tablet (Android 6) | 1 % | 90 MB |
 
 La PC solo toma mediciones mientras hay una tablet mirando. La interfaz no tiene animaciones continuas ni desenfoques en vivo: el vidrio es una segunda imagen ya desenfocada.
@@ -112,8 +132,9 @@ La PC solo toma mediciones mientras hay una tablet mirando. La interfaz no tiene
 
 - La clave (256 bits) se crea en la PC, se guarda cifrada para tu usuario de Windows y pasa a la tablet solo por USB.
 - Todo el tráfico va cifrado (TLS). La tablet acepta únicamente el certificado exacto de tu PC, y la PC rechaza a quien no tenga la clave.
-- La tablet manda el identificador de un botón, nunca un comando. Solo se abre lo que está en `config.json`.
-- El editor atiende únicamente a esta PC, con un pase que cambia en cada arranque. Ni la tablet ni la red pueden agregar accesos.
+- Desde el panel, la tablet manda el identificador de un botón, nunca un comando. Solo se abre lo que está en `config.json`.
+- **Ver y controlar** es la excepción: quien tenga la tablet en la mano puede hacer lo mismo que con el mouse y el teclado. Por eso viene apagado y solo se activa en la PC. No pide PIN: si otras personas usan la tablet, conviene dejarlo en **Apagado** o **Solo ver**.
+- El editor atiende únicamente a esta PC, con un pase que cambia en cada arranque. Ni el panel ni la red pueden agregar accesos.
 - La PC atiende solo direcciones de redes privadas; el firewall, solo la red local.
 - `app\` guarda la clave y `android\firma\` la firma de la app. Ninguna se sube a git: no compartirlas.
 - Para cambiar la clave: salir de Botonera, borrar `app\datos\secreto.bin`, abrirla y conectar la tablet por USB.

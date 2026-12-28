@@ -1,0 +1,27 @@
+/* La pantalla de la PC dentro del panel. Una columna fija a la izquierda deja la imagen sin nada encima. */
+#verpc[hidden], #pc[hidden], #pc [hidden] { display: none; }
+#pc { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 3; display: grid; grid-template: "barra escena" 1fr "barra teclado" auto / 76px minmax(0, 1fr); background: #000; }
+#barra { grid-area: barra; display: flex; flex-direction: column; gap: 4px; padding: 6px; background: var(--panel); border-right: 1px solid var(--filo); }
+#barra button { height: 72px; border-radius: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; font-size: 13px; line-height: 16px; }
+#barra button:active, #barra [aria-pressed=true] { background: var(--toque); }
+#barra svg { width: 26px; height: 26px; }
+#barra #cerrarpc { margin-bottom: auto; }
+
+#escena { grid-area: escena; position: relative; overflow: hidden; touch-action: none; }
+#cuadro { position: absolute; top: 0; left: 0; transform-origin: 0 0; }
+#dedo { position: absolute; top: -28px; left: -28px; width: 56px; height: 56px; border-radius: 50%; border: 3px solid var(--ciruelo); background: rgba(229, 139, 147, .25); opacity: 0; pointer-events: none; transition: opacity .25s; }
+#dedo.toca { opacity: 1; transition: none; }
+#estadopc { position: absolute; left: 50%; bottom: 18px; max-width: calc(100% - 40px); padding: 12px 20px; border-radius: 24px; border: 1px solid var(--filo); background: var(--panel); font-size: 16px; line-height: 22px; text-align: center; transform: translateX(-50%); pointer-events: none; }
+#avisopc { position: fixed; left: 50%; bottom: 28px; z-index: 4; padding: 12px 22px; border-radius: 24px; border: 1px solid var(--filo); background: var(--panel); font-size: 17px; line-height: 24px; transform: translateX(-50%); pointer-events: none; }
+#avisopc[hidden] { display: none; }
+#estadopc.centro { bottom: 50%; transform: translate(-50%, 50%); }
+
+#teclado { grid-area: teclado; display: grid; gap: 5px; padding: 6px; background: var(--panel); border-top: 1px solid var(--filo); }
+#teclado div { display: flex; gap: 5px; }
+#teclado button { flex: 1 1 0; min-width: 0; height: 46px; border-radius: 9px; background: var(--toque); font-size: 19px; }
+#teclado .fina { font-size: 15px; }
+#teclado .x15 { flex-grow: 1.5; }
+#teclado .x5 { flex-grow: 5; }
+#teclado button:active, #teclado [aria-pressed=true] { background: var(--abriendo); box-shadow: inset 0 0 0 1px var(--hielo); }
+
+@media (prefers-reduced-motion: reduce) { #dedo { transition: none; } }

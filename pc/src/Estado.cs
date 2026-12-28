@@ -20,6 +20,7 @@ namespace Botonera
         string ultimo;
         long numero;
         int mirando;
+        public Pantalla Pantalla; // null en la vista previa
 
         public Estado(Configuracion config)
         {
@@ -77,6 +78,7 @@ namespace Botonera
             d["personaje"] = Personajes.Elegido;
             d["tema"] = config.Tema;
             d["medidas"] = config.Medidas;
+            d["pantalla"] = Pantalla == null ? "no" : Pantalla.Modo;
             d["v"] = config.Version;
             d["ui"] = VersionInterfaz();
             return d;

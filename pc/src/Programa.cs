@@ -28,12 +28,15 @@ namespace Botonera
                 if (Demo)
                 {
                     // Vista previa: solo esta PC, sin clave, y los botones no ejecutan nada.
-                    new Servidor(config, estado, null, null).Iniciar(8771);
+                    new Servidor(config, estado, null, null, null).Iniciar(8771);
                     Thread.Sleep(Timeout.Infinite);
                     return 0;
                 }
                 Secretos secretos = Secretos.Cargar(Path.Combine(Carpeta, "datos"));
-                Servidor servidor = new Servidor(config, estado, secretos, null);
+                Pantalla pantalla = new Pantalla(Path.Combine(Carpeta, "datos", "pantalla.txt"));
+                pantalla.Cambio = estado.Avisar;
+                estado.Pantalla = pantalla;
+                Servidor servidor = new Servidor(config, estado, secretos, null, pantalla);
                 try { servidor.Iniciar(config.Puerto); }
                 catch (Exception e)
                 {
@@ -42,10 +45,10 @@ namespace Botonera
                 }
                 Usb usb = new Usb(config, secretos);
                 usb.Iniciar();
-                Editor editor = new Editor(config, estado);
+                Editor editor = new Editor(config, estado, pantalla);
                 new Thread(delegate() { while (true) { pedido.WaitOne(); editor.Abrir(); } }) { IsBackground = true, Name = "editar" }.Start();
                 if (Array.IndexOf(args, "--editar") >= 0) pedido.Set();
-                using (Bandeja bandeja = new Bandeja(editor, servidor, usb)) Application.Run();
+                using (Bandeja bandeja = new Bandeja(editor, servidor, usb, pantalla)) Application.Run();
                 return 0;
             }
         }
@@ -70,12 +73,14 @@ namespace Botonera
         const string ClaveInicio = @"Software\Microsoft\Windows\CurrentVersion\Run";
         readonly NotifyIcon icono = new NotifyIcon();
 
-        public Bandeja(Editor editor, Servidor servidor, Usb usb)
+        public Bandeja(Editor editor, Servidor servidor, Usb usb, Pantalla pantalla)
         {
             ToolStripMenuItem estado = new ToolStripMenuItem("") { Enabled = false };
             ToolStripMenuItem inicio = new ToolStripMenuItem("Iniciar con Windows");
             ContextMenuStrip menu = new ContextMenuStrip();
+            ToolStripMenuItem cortar = new ToolStripMenuItem("Cortar la vista de la tablet", null, delegate { pantalla.Cerrar("Se cortó desde la PC."); });
             menu.Items.Add(estado);
+            menu.Items.Add(cortar);
             menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add("Personalizar…", null, delegate { editor.Abrir(); });
             menu.Items.Add("Crear acceso en el escritorio", null, delegate { CrearAcceso(); });
@@ -93,6 +98,7 @@ namespace Botonera
             menu.Opening += delegate
             {
                 estado.Text = servidor.DescribirConexion();
+                cortar.Visible = pantalla.Abierta;
                 inicio.Checked = LeerInicio() == Comando;
             };
             inicio.Click += delegate
@@ -103,11 +109,33 @@ namespace Botonera
                     else k.SetValue("Botonera", Comando);
                 }
             };
-            icono.Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+            Icon normal = Icon.ExtractAssociatedIcon(Application.ExecutablePath), mirando = ConPunto(normal);
+            icono.Icon = normal;
+            // Mientras la tablet mira o controla, quien esté en la PC lo ve en el ícono.
+            pantalla.Aviso = delegate(string texto, bool abierta)
+            {
+                icono.Icon = abierta ? mirando : normal;
+                icono.Text = abierta ? texto : "Botonera";
+                icono.ShowBalloonTip(4000, "Botonera", texto, ToolTipIcon.None);
+            };
             icono.DoubleClick += delegate { editor.Abrir(); };
             icono.Text = "Botonera";
             icono.ContextMenuStrip = menu;
             icono.Visible = true;
+        }
+
+        static Icon ConPunto(Icon i)
+        {
+            using (Bitmap b = i.ToBitmap())
+            {
+                using (Graphics g = Graphics.FromImage(b))
+                {
+                    g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+                    g.FillEllipse(Brushes.White, 12, 12, 20, 20);
+                    g.FillEllipse(Brushes.Red, 14, 14, 16, 16);
+                }
+                return Icon.FromHandle(b.GetHicon());
+            }
         }
 
         static string Comando { get { return "\"" + Application.ExecutablePath + "\""; } }

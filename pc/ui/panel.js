@@ -250,6 +250,7 @@ function recibir(d) {
     return;
   }
   interfaz = d.ui;
+  pantallaPc.modo(d.pantalla);
   if (version !== d.v) {
     var v = d.v;
     fetch('/botones', { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (l) { if (version === v) crearBotones(l); }).catch(function () { version = null; }); // si falla, se vuelve a pedir
@@ -268,6 +269,7 @@ function cortar() {
 function perdida() {
   cortar();
   if (!$('menu').hidden) menu(false); // sin conexión no hay nada que apagar
+  pantallaPc.cortar();
   if (tablet) tablet.perdida(); else reintento = setTimeout(conectar, 3000);
 }
 function conectar() {

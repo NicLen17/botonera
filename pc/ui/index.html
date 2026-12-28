@@ -6,6 +6,7 @@
 <title>Botonera</title>
 <link rel="stylesheet" href="/tema.css">
 <link rel="stylesheet" href="/panel.css">
+<link rel="stylesheet" href="/pantalla.css">
 </head>
 <body>
 <main>
@@ -15,6 +16,7 @@
     <div class="atajos">
       <button class="vidrio" id="ajustes"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.2 2.2M16.2 16.2l2.2 2.2M5.6 18.4l2.2-2.2M16.2 7.8l2.2-2.2"/></svg>Ajustes</button>
       <button class="vidrio" id="energia"><svg viewBox="0 0 24 24"><path d="M12 3.5v8M7 6.7a7.5 7.5 0 1 0 10 0"/></svg>Energía</button>
+      <button class="vidrio" id="verpc" hidden><svg viewBox="0 0 24 24"><path d="M3.5 5h17v11h-17zM9 20h6M12 16v4"/></svg>Ver PC</button>
     </div>
   </section>
 
@@ -51,6 +53,18 @@
     <button id="cancelar">Cancelar</button>
   </div>
 </div>
+<div id="pc" aria-label="Pantalla de la PC" hidden>
+  <div id="barra">
+    <button id="cerrarpc"><svg viewBox="0 0 24 24"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg><span>Volver</span></button>
+    <button id="otra"><svg viewBox="0 0 24 24"><path d="M3 6h11v8H3zM17 9h4v9H10v-1"/></svg><span>Monitor 1</span></button>
+    <button id="acercar" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5M10.5 8v5M8 10.5h5"/></svg><span>Acercar</span></button>
+    <button id="escribir" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 7h18v10.5H3zM6.5 10.5h.01M10 10.5h.01M14 10.5h.01M17.5 10.5h.01M8 14h8"/></svg><span>Teclado</span></button>
+  </div>
+  <div id="escena"><canvas id="cuadro"></canvas><div id="dedo"></div><p id="estadopc" role="status" hidden></p></div>
+  <div id="teclado" hidden></div>
+</div>
+<p id="avisopc" role="status" hidden></p>
+<script src="/pantalla.js"></script>
 <script src="/panel.js"></script>
 </body>
 </html>
