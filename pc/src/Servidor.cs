@@ -40,6 +40,7 @@ namespace Botonera
         public int Iniciar(int puerto)
         {
             TcpListener oyente = new TcpListener(secretos == null ? IPAddress.Loopback : IPAddress.Any, puerto);
+            NoHeredar(oyente.Server);
             oyente.ExclusiveAddressUse = true;
             oyente.Start();
             Hilo("aceptar", delegate
@@ -47,7 +48,7 @@ namespace Botonera
                 while (true)
                 {
                     TcpClient c;
-                    try { c = oyente.AcceptTcpClient(); }
+                    try { c = oyente.AcceptTcpClient(); NoHeredar(c.Client); }
                     catch (SocketException) { Thread.Sleep(200); continue; }
                     if (!EsLocal(((IPEndPoint)c.Client.RemoteEndPoint).Address) || Interlocked.Increment(ref conexiones) > MaxConexiones)
                     {
@@ -74,6 +75,10 @@ namespace Botonera
             return IPAddress.IsLoopback(ip) || b.Length == 4 && (b[0] == 10 || b[0] == 192 && b[1] == 168 || b[0] == 172 && b[1] >= 16 && b[1] < 32);
         }
 
+        /// Sin esto, adb o un programa abierto desde el panel se quedan con el puerto después de cerrar Botonera, y no puede volver a abrir.
+        static void NoHeredar(Socket s) { SetHandleInformation(s.Handle, 1, 0); }
+        [System.Runtime.InteropServices.DllImport("kernel32.dll")] static extern bool SetHandleInformation(IntPtr h, uint cuales, uint valor);
+
         public bool HayTablet { get { return Thread.VolatileRead(ref porUsb) + Thread.VolatileRead(ref porWifi) > 0; } }
 
         public string DescribirConexion()
@@ -92,6 +97,7 @@ namespace Botonera
                 {
                     using (UdpClient udp = new UdpClient(new IPEndPoint(IPAddress.Any, puerto)))
                     {
+                        NoHeredar(udp.Client);
                         // Evita que un ICMP "puerto cerrado" corte el socket en Windows.
                         udp.Client.IOControl(-1744830452, new byte[4], null);
                         while (true)
